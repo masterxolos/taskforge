@@ -125,4 +125,25 @@ public class ProjectTests : ApiTestBase
         var get = await SendAsync(HttpMethod.Get, $"/api/projects/{projectId}", token);
         Assert.Equal(HttpStatusCode.NotFound, get.StatusCode);
     }
+
+    [Fact]
+    public async Task Delete_WithTaskDependencies_Succeeds()
+    {
+        var (token, _) = await RegisterAsync("proj9-admin@taskforge.dev");
+        var wsId = await CreateWorkspaceAsync(token);
+        var projectId = await CreateProjectAsync(token, wsId);
+        var first = await CreateTaskAsync(token, projectId);
+        var second = await CreateTaskAsync(token, projectId);
+
+        // Sonra oluşturulan görev, önce oluşturulana bağımlı (RESTRICT FK'yi tetikleyen sıra)
+        var dep = await SendAsync(HttpMethod.Post, $"/api/tasks/{second.Id}/dependencies", token,
+            new { dependsOnTaskId = first.Id });
+        Assert.Equal(HttpStatusCode.Created, dep.StatusCode);
+
+        var response = await SendAsync(HttpMethod.Delete, $"/api/projects/{projectId}", token);
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+
+        var get = await SendAsync(HttpMethod.Get, $"/api/projects/{projectId}", token);
+        Assert.Equal(HttpStatusCode.NotFound, get.StatusCode);
+    }
 }

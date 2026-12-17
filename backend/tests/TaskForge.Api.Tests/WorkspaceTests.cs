@@ -208,4 +208,24 @@ public class WorkspaceTests : ApiTestBase
         var removeOwner = await SendAsync(HttpMethod.Delete, $"/api/workspaces/{wsId}/members/{adminId}", adminToken);
         Assert.Equal(HttpStatusCode.BadRequest, removeOwner.StatusCode);
     }
+
+    [Fact]
+    public async Task Delete_WithTaskDependencies_Succeeds()
+    {
+        var (token, _) = await RegisterAsync("ws-dep-owner@taskforge.dev");
+        var wsId = await CreateWorkspaceAsync(token);
+        var projectId = await CreateProjectAsync(token, wsId);
+        var first = await CreateTaskAsync(token, projectId);
+        var second = await CreateTaskAsync(token, projectId);
+
+        var dep = await SendAsync(HttpMethod.Post, $"/api/tasks/{second.Id}/dependencies", token,
+            new { dependsOnTaskId = first.Id });
+        Assert.Equal(HttpStatusCode.Created, dep.StatusCode);
+
+        var delete = await SendAsync(HttpMethod.Delete, $"/api/workspaces/{wsId}", token);
+        Assert.Equal(HttpStatusCode.NoContent, delete.StatusCode);
+
+        var get = await SendAsync(HttpMethod.Get, $"/api/workspaces/{wsId}", token);
+        Assert.Equal(HttpStatusCode.NotFound, get.StatusCode);
+    }
 }

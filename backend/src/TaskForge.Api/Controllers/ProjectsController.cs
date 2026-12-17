@@ -113,9 +113,17 @@ public class ProjectsController : ControllerBase
         if (project is null) throw new NotFoundException("Project not found.");
         await _access.EnsureAdminAsync(userId, project.WorkspaceId);
 
+        // TaskDependency.DependsOnTask FK'si RESTRICT: cascade silme sırasında bir görev, kendisine bağımlı
+        // başka bir görevden önce silinirse SQLite hata verir. Bu yüzden önce projenin bağımlılıkları silinir.
+        await using var tx = await _db.Database.BeginTransactionAsync();
+        await _db.TaskDependencies
+            .Where(d => _db.Tasks.Any(t => t.ProjectId == id && (t.Id == d.TaskId || t.Id == d.DependsOnTaskId)))
+            .ExecuteDeleteAsync();
+
         _activity.Log(project.WorkspaceId, ActivityAction.ProjectDeleted, userId, details: new { name = project.Name });
         _db.Projects.Remove(project);
         await _db.SaveChangesAsync();
+        await tx.CommitAsync();
         return NoContent();
     }
 

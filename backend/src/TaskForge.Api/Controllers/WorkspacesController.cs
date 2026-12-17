@@ -114,8 +114,15 @@ public class WorkspacesController : ControllerBase
         if (workspace.OwnerId != userId)
             throw new ForbiddenAccessException("Only the workspace owner can delete this workspace.");
 
+        // Bkz. ProjectsController.Delete: RESTRICT bağımlılık FK'si cascade silmeyi bozmasın.
+        await using var tx = await _db.Database.BeginTransactionAsync();
+        await _db.TaskDependencies
+            .Where(d => _db.Tasks.Any(t => t.Project.WorkspaceId == id && (t.Id == d.TaskId || t.Id == d.DependsOnTaskId)))
+            .ExecuteDeleteAsync();
+
         _db.Workspaces.Remove(workspace);
         await _db.SaveChangesAsync();
+        await tx.CommitAsync();
         return NoContent();
     }
 
