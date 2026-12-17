@@ -41,6 +41,9 @@ public class ImportService : IImportService
 
     public async Task<ImportPreviewDto> PreviewAsync(string content)
     {
+        if (content is { Length: > MaxContentChars })
+            throw new BadRequestException("CSV content is too large (max ~2 MB).");
+
         var rows = ParseContent(content);
         if (rows.Count == 0) throw new BadRequestException("The CSV file is empty.");
 
@@ -98,10 +101,20 @@ public class ImportService : IImportService
         var members = await _db.Users
             .Where(u => _db.WorkspaceMembers.Any(m => m.WorkspaceId == request.WorkspaceId && m.UserId == u.Id))
             .ToListAsync();
-        var memberByName = members.ToDictionary(m => m.DisplayName.ToLowerInvariant(), m => m);
+        // Aynı görünen ada sahip birden fazla üye olabilir: bu isimler belirsizdir ve eşleştirilmez
+        // (e-posta ile eşleştirme yine çalışır). Önceden ToDictionary burada 500 hatası veriyordu.
+        var memberByName = members
+            .GroupBy(m => TextFold.Fold(m.DisplayName)!)
+            .Where(g => g.Count() == 1)
+            .ToDictionary(g => g.Key, g => g.First());
         var memberByEmail = members.ToDictionary(m => m.Email.ToLowerInvariant(), m => m);
 
-        var orderIndex = await _db.Tasks.CountAsync(t => t.ProjectId == request.ProjectId);
+        // Sıra her durum sütununda ayrı tutulur: her sütun için mevcut en büyük OrderIndex'ten devam edilir.
+        var nextOrderIndex = await _db.Tasks
+            .Where(t => t.ProjectId == request.ProjectId)
+            .GroupBy(t => t.Status)
+            .Select(g => new { Status = g.Key, Next = g.Max(t => t.OrderIndex) + 1 })
+            .ToDictionaryAsync(x => x.Status, x => x.Next);
 
         // Tüm satırlardaki etiket adlarını topla ve tek turda çöz (idempotent).
         var allLabels = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -130,14 +143,18 @@ public class ImportService : IImportService
             }
             if (title.Length > 300) title = title[..300];
 
+            var status = MapStatus(MapCell(header, mapping.Status, row));
+            var orderIndex = nextOrderIndex.GetValueOrDefault(status);
+            nextOrderIndex[status] = orderIndex + 1;
+
             var task = new TaskItem
             {
                 ProjectId = request.ProjectId,
                 Title = title,
                 Description = NullIfEmpty(MapCell(header, mapping.Description, row)),
-                Status = MapStatus(MapCell(header, mapping.Status, row)),
+                Status = status,
                 Priority = MapPriority(MapCell(header, mapping.Priority, row)),
-                OrderIndex = orderIndex++,
+                OrderIndex = orderIndex,
                 DueDate = ParseDueDate(MapCell(header, mapping.DueDate, row)),
                 CreatedById = userId,
                 CreatedAt = DateTime.UtcNow,
@@ -162,10 +179,10 @@ public class ImportService : IImportService
             created++;
         }
 
-        await _db.SaveChangesAsync();
-
+        // Aktivite kaydı aynı SaveChanges ile yazılır (önceden SaveChanges'ten sonra eklendiği için hiç kaydedilmiyordu).
         _activity.Log(request.WorkspaceId, ActivityAction.TaskImported, userId, projectId: request.ProjectId,
             details: new { source = source.ToString(), fileName = request.FileName, created, skipped });
+        await _db.SaveChangesAsync();
 
         return new ImportResultDto(created, skipped, unmatchedAssignees, tagsCreated, errors);
     }
@@ -275,9 +292,8 @@ public class ImportService : IImportService
     {
         foreach (var token in SplitMulti(raw))
         {
-            var key = token.ToLowerInvariant();
-            if (byName.TryGetValue(key, out var byDisplayName)) return byDisplayName;
-            if (byEmail.TryGetValue(key, out var byMail)) return byMail;
+            if (byName.TryGetValue(TextFold.Fold(token)!, out var byDisplayName)) return byDisplayName;
+            if (byEmail.TryGetValue(token.ToLowerInvariant(), out var byMail)) return byMail;
         }
         return null;
     }

@@ -367,4 +367,43 @@ public class ExportImportTests : ApiTestBase
 
         Assert.Equal(HttpStatusCode.Forbidden, resp.StatusCode);
     }
+
+    [Fact]
+    public async Task Import_WithMembersSharingADisplayName_Succeeds_AndIsLogged()
+    {
+        var (token, _) = await RegisterAsync("import-dup-owner@taskforge.dev", displayName: "Same Name");
+        var ws = await CreateWorkspaceAsync(token);
+        var project = await CreateProjectAsync(token, ws);
+        await RegisterAsync("import-dup-other@taskforge.dev", displayName: "Same Name");
+        await AddMemberAsync(token, ws, "import-dup-other@taskforge.dev", "Member");
+
+        var csv = string.Join('\n',
+            "Summary,Status,Assignee",
+            "First,Todo,Same Name",
+            "Second,Todo,import-dup-other@taskforge.dev",
+            "Third,Done,");
+
+        var runResp = await SendAsync(HttpMethod.Post, "/api/import", token, new
+        {
+            workspaceId = ws,
+            projectId = project,
+            fileName = "dup.csv",
+            content = csv,
+        });
+        Assert.Equal(HttpStatusCode.OK, runResp.StatusCode);
+
+        var result = await runResp.Content.ReadFromJsonAsync<ImportResultDto>(Json);
+        Assert.Equal(3, result!.Created);
+        Assert.Equal(1, result.UnmatchedAssignees); // "Same Name" belirsiz: iki üyeye uyuyor
+
+        // Her durum sütunu kendi içinde 0'dan numaralanır.
+        var page = await GetTasksAsync(token, $"projectId={project}&pageSize=50");
+        Assert.Equal(0, page.Items.Single(t => t.Title == "First").OrderIndex);
+        Assert.Equal(1, page.Items.Single(t => t.Title == "Second").OrderIndex);
+        Assert.Equal(0, page.Items.Single(t => t.Title == "Third").OrderIndex);
+
+        var activity = await SendAsync(HttpMethod.Get, $"/api/workspaces/{ws}/activity?page=1&pageSize=50", token);
+        var log = await activity.Content.ReadFromJsonAsync<PagedResult<ActivityLogDto>>(Json);
+        Assert.Contains(log!.Items, a => a.Action.ToString() == "TaskImported" && a.ProjectId == project);
+    }
 }
