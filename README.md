@@ -1,6 +1,8 @@
 # TaskForge
 
-Linear/Trello benzeri, workspace bazlı proje yönetim uygulaması: Kanban panosu, görevler/alt görevler/bağımlılıklar, yorumlar, aktivite geçmişi, dashboard istatistikleri, takvim görünümü ve rol tabanlı yetkilendirme.
+> GitHub: https://github.com/masterxolos/taskforge
+
+Linear/Trello benzeri, workspace bazlı proje yönetim uygulaması: Kanban panosu, görevler/alt görevler/bağımlılıklar, yorumlar, aktivite geçmişi, dashboard istatistikleri, takvim görünümü, rol tabanlı yetkilendirme + OpenAPI/Swagger ve MCP sunucusu (Claude entegrasyonu).
 
 ## Teknoloji Yığını
 

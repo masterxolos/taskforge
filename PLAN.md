@@ -150,7 +150,7 @@ utils (tarih biçimleme, öncelik/durum renk+etiketleri, sayfalama helper), api 
 - [x] MCP testleri: 8 yeni xUnit testi (initialize, tools/list, 401, tools/call round-trip, unknown tool -32601, izolasyon, notification 202) → **73/73 yeşil**
 - [x] Frontend "API & MCP" sayfası (`/api-mcp`): Swagger/OpenAPI bağlantıları, MCP URL kopyala, canlı bağlantı testi (tools/list), Claude Desktop config JSON kopyala, tek tuşla Claude'u açma
 - [x] README/PLAN/REPORT güncellendi (API & MCP bölümü)
-- [ ] Git repo + GitHub'a yayın (gh CLI ile `masterxolos` hesabı altında push)
+- [x] Git repo + GitHub'a yayın → https://github.com/masterxolos/taskforge (public, `main`)
 
 ## 9. Teknik Kararlar
 
