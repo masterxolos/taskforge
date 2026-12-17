@@ -2,14 +2,88 @@
 
 > GitHub: https://github.com/masterxolos/taskforge
 
-Linear/Trello benzeri, workspace bazlı proje yönetim uygulaması: Kanban panosu, görevler/alt görevler/bağımlılıklar, yorumlar, aktivite geçmişi, dashboard istatistikleri, takvim görünümü, rol tabanlı yetkilendirme + OpenAPI/Swagger ve MCP sunucusu (Claude entegrasyonu) + CSV dışa/içe aktarma (Jira/Trello/Linear/Asana) + 4 dilli arayüz (EN/TR/ES/DE).
+Linear/Trello benzeri, **workspace bazlı proje yönetim uygulaması**. Kanban panosu, görevler (alt görevler, bağımlılıklar, etiketler, yorumlar), aktivite geçmişi, dashboard istatistikleri, takvim görünümü, rol tabanlı yetkilendirme, **OpenAPI/Swagger + MCP sunucusu** (Claude/Codex entegrasyonu), **CSV dışa/içe aktarma** (Jira/Trello/Linear/Asana) ve **4 dilli arayüz** (EN/TR/ES/DE).
+
+| Panel (Dashboard) | Kanban Panosu |
+|---|---|
+| ![Dashboard](docs/screenshots/dashboard.jpeg) | ![Kanban Board](docs/screenshots/board.jpeg) |
+
+---
+
+## Özellikler
+
+### 🔐 Kimlik doğrulama ve roller
+- JWT tabanlı kayıt / giriş; parola hash'leme
+- Workspace başına **3 rol**: **Admin** (her şey + üye yönetimi), **Member** (görev/proje yazma), **Viewer** (salt okuma)
+- Yetkilendirme hem backend'de (`IWorkspaceAccessService`) hem frontend'de uygulanır
+- Non-member erişimi **404** döner (varlık sızıntısı yok); merkezi exception middleware'i (400/403/404/409)
+
+### 🗂️ Workspace'ler ve projeler
+- Çoklu workspace; her kullanıcı birden fazla workspace'e üye olabilir
+- Workspace oluşturma, üye ekleme/rol değiştirme/çıkarma, üye listesi
+- Projeler: renk, açıklama, durum, görev sayısı ve tamamlanma yüzdesi
+- Workspace veri izolasyonu: sorgular her zaman üye olunmuş workspace ile sınırlı
+
+### ✅ Görevler
+- Başlık, açıklama, durum (Bekleme/Yapılacak/Devam/Tamamlandı), öncelik (Düşük/Orta/Yüksek/Acil), atama, deadline, etiketler
+- **Alt görevler** ve tamamlanma progress bar'ı
+- **Bağımlılıklar** — döngü oluşturan bağımlılık **409** ile reddedilir (DFS tabanlı circular kontrol)
+- **Yorumlar** ve serbest etiket girişi (idempotent resolve — aynı ad tekrarlanınca yeni kopya oluşturmaz)
+- Arama (case-insensitive), filtre (durum/öncelik/atanan/etiket), sıralama, sayfalama
+- Kanban'da **drag & drop** ile kolon değiştirme (`PATCH /api/tasks/{id}/move` — kolon yeniden numaralama ile)
+
+### 📊 Panel, takvim ve aktivite
+- Dashboard: toplam/tamamlanan/gecikmiş görevler, yaklaşan deadline'lar, durum ve öncelik dağılımları, proje ilerlemeleri, son aktiviteler
+- **Takvim görünümü**: ay/yıl seçici, deadline'ların gün hücrelerinde renkli rozetleri
+- **Aktivite geçmişi (audit log)**: görev/proje/etiket/üye/import olaylarının zaman içindeki kaydı, sayfalı
+- Profil fotoğrafı yükleme (base64, maks 2 MB)
+
+### ⚙️ Ayarlar sayfası (`/settings`)
+- **Dil**: English / Türkçe / Español / Deutsch — ilk açılışta tarayıcı dili algılanır ve kaydedilir; sonradan değiştirilebilir (antd bileşen yerelleştirmesi + tarih biçimleri de dile uyar)
+- **Dışa aktarma**: proje görevlerini **CSV** (düz tablo; alt görevler/bağımlılıklar/yorumlar hücre içinde) veya **JSON** (tam yapı) olarak indir
+- **İçe aktarma**: **Jira / Trello / Linear / Asana** CSV dışa aktarımlarını yükle — kaynak başlık imzalarından otomatik algılanır, kolon eşlemesi ve örnek satırlar önizlenir, sonra hedef projeye aktarılır. Durum/priorite/atanan/etiket akıllı eşlenir; eşleşmeyen atananlar raporlanarak atlanır (içe aktarma durmaz)
+
+### 🔌 API & MCP
+- **REST API**: OpenAPI 3.0 şeması + Swagger UI (tüm uçlar JWT korumalı)
+- **MCP sunucusu** (`POST /mcp`, Streamable HTTP, JSON-RPC 2.0, stateless): 8 araç — `list_workspaces`, `list_projects`, `list_tasks`, `get_task`, `create_task`, `move_task`, `add_comment`, `dashboard_stats`
+- Claude ve OpenAI Codex için hazır yapılandırmalar "API & MCP" sayfasında tek tıkla kopyalanabilir
+
+### 🎨 Arayüz
+- Ant Design 5 tabanlı, responsive (mobil uyumlu) düzen
+- **Dark / light mode** (tek tuşla geçiş)
+- i18n: tüm arayüz metinleri 4 dilde
+- Demo verisi ile ilk açılışta hazır workspace'ler/projeler/görevler
+
+---
+
+## Ekran görüntüleri
+
+> Arayüz 4 dilde çalışır; aşağıdaki görüntüler Türkçe yereldedir.
+
+| Giriş | Projeler |
+|---|---|
+| ![Login](docs/screenshots/login.jpeg) | ![Projects](docs/screenshots/projects.jpeg) |
+
+| Takvim | Aktivite geçmişi |
+|---|---|
+| ![Calendar](docs/screenshots/calendar.jpeg) | ![Activity](docs/screenshots/activity.jpeg) |
+
+| Üyeler | Ayarlar (dil + export/import) |
+|---|---|
+| ![Members](docs/screenshots/members.jpeg) | ![Settings](docs/screenshots/settings.jpeg) |
+
+| API & MCP |
+|---|
+| ![API & MCP](docs/screenshots/api-mcp.jpeg) |
+
+---
 
 ## Teknoloji Yığını
 
 | Katman | Teknolojiler |
 |---|---|
 | Backend | .NET 10 Web API (ASP.NET Core), EF Core 10 + SQLite, JWT Bearer auth |
-| Frontend | React 19, TypeScript, Vite, Ant Design 5, react-router-dom 7, @dnd-kit |
+| Frontend | React 19, TypeScript, Vite, Ant Design 5, react-router-dom 7, @dnd-kit, i18next |
 | Test | xUnit + `WebApplicationFactory` (backend entegrasyon), Vitest + Testing Library (frontend) |
 
 ## Çalıştırma
@@ -30,7 +104,7 @@ $env:Path = "C:\Users\Ozgur\AppData\Local\Temp\opencode\dotnet-sdk;$env:Path"
 dotnet run --project backend/src/TaskForge.Api
 ```
 
-İlk çalıştırmada SQLite veritabanı (`backend/src/TaskForge.Api/taskforge.db`) oluşturulur ve demo verisi seed edilir. Temiz başlangç için bu dosyayı silmeniz yeterli.
+İlk çalıştırmada SQLite veritabanı (`backend/src/TaskForge.Api/taskforge.db`) oluşturulur ve demo verisi seed edilir. Temiz başlangıç için bu dosyayı silmeniz yeterli.
 
 ### 2) Frontend (http://localhost:5173)
 
@@ -137,16 +211,5 @@ Uygulamada **Ayarlar** (`/settings`, sol menüde) üç bölüm içerir:
 3. **Import** — CSV dosyası yükleyin; kaynak otomatik algılanır (**Jira / Trello / Linear / Asana / Generic CSV**), kolon eşlemesi ve örnek satırlar önizlenir, sonra hedef projeye içe aktarılır. Durum/priorite/atanan/etiket alanları akıllı eşlenir; eşleşmeyen atananlar atlanmaz, raporlanır. Uçlar: `POST /api/import/preview`, `POST /api/import` (Admin/Member; max 500 satır).
 
 Örnek Jira CSV başlıkları yeterli: `Issue Key,Summary,Status,Priority,Assignee,Labels,Description`.
-
-## Özellikler (özet)
-
-- JWT auth: kayıt/giriş; rol tabanlı yetki (Admin/Member/Viewer) hem backend'de (`IWorkspaceAccessService`) hem frontend'de
-- Workspace izolasyonu: üye olunmayan workspace'lere erişim 404 (varlık sızıntısı yok)
-- Projeler, görevler (öncelik/durum/atama/deadline/etiket), alt görevler, bağımlılıklar (döngü reddi 409)
-- Kanban drag-drop (`PATCH /api/tasks/{id}/move`), arama/filtre/sıralama, sayfalama
-- Yorumlar, aktivite geçmişi (audit log), dashboard istatistikleri, takvim görünümü
-- Dark/light mode, responsive antd arayüzü, demo verisi
-- OpenAPI/Swagger dokümantasyonu + MCP sunucusu (Claude ve Codex entegrasyonu) ve "API & MCP" sayfası
-- Ayarlar sayfası: proje export (CSV/JSON), Jira/Trello/Linear/Asana CSV import (kaynak algılama + eşleme önizleme), dil seçici (EN/TR/ES/DE, tarayıcı dili algılaması)
 
 Ayrıntılı teslim raporu: [REPORT.md](REPORT.md) · Plan ve teknik kararlar: [PLAN.md](PLAN.md)
