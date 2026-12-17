@@ -137,7 +137,7 @@ utils (tarih biçimleme, öncelik/durum renk+etiketleri, sayfalama helper), api 
 - [x] Entegrasyon düzeltmeleri: WorkspaceProvider route'lara sarıldı, `/` → `/dashboard` yönlendirmesi eklendi
 
 ### Faz 3 — Testler
-- [x] Backend xUnit testleri (≥30) → **65/65 geçti** (WebApplicationFactory + izole SQLite); MCP testleriyle **73/73**
+- [x] Backend xUnit testleri (≥30) → **65/65 geçti** (WebApplicationFactory + izole SQLite); MCP testleriyle **75/75**
 - [x] Frontend Vitest testleri (≥15) → **54/54 geçti** (9 dosya)
 
 ### Faz 4 — Entegrasyon + Teslim
@@ -147,7 +147,7 @@ utils (tarih biçimleme, öncelik/durum renk+etiketleri, sayfalama helper), api 
 ### Faz 5 — API & MCP + GitHub Yayını
 - [x] OpenAPI entegrasyonu: built-in `AddOpenApi`/`MapOpenApi` → `/openapi/v1.json`; Swagger UI (`Swashbuckle.AspNetCore.SwaggerUi` 11.0.1) → `/docs`
 - [x] MCP sunucusu: `POST /mcp` (Streamable HTTP, JSON-RPC 2.0, stateless, JWT korumalı) — 8 araç (list_workspaces, list_projects, list_tasks, get_task, create_task, move_task, add_comment, dashboard_stats); REST ile aynı iş kuralları/rol kontrolleri
-- [x] MCP testleri: 8 yeni xUnit testi (initialize, tools/list, 401, tools/call round-trip, unknown tool -32601, izolasyon, notification 202) → **73/73 yeşil**
+- [x] MCP testleri: 10 xUnit testi (initialize, tools/list, 401, tools/call round-trip, unknown tool -32601, izolasyon, notification 202, yanlış-tip argüman → isError, yanlış-tip method → -32600) → **75/75 yeşil**
 - [x] Frontend "API & MCP" sayfası (`/api-mcp`): Swagger/OpenAPI bağlantıları, MCP URL kopyala, canlı bağlantı testi (tools/list), Claude Desktop config JSON kopyala, tek tuşla Claude'u açma
 - [x] README/PLAN/REPORT güncellendi (API & MCP bölümü)
 - [x] Git repo + GitHub'a yayın → https://github.com/masterxolos/taskforge (public, `main`)

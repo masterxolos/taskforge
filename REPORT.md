@@ -10,7 +10,7 @@ Linear/Trello benzeri, workspace bazlı proje yönetim uygulaması sıfırdan ge
 
 | Suite | Sonuç | Not |
 |---|---|---|
-| Backend xUnit entegrasyon | **73/73 geçti** | `dotnet test backend/tests/TaskForge.Api.Tests` — AuthTests(9), WorkspaceTests(13), ProjectTests(8), TaskTests(14), DependencyTests(7), SubtaskCommentTests(8), DashboardActivityTests(6), McpTests(8) |
+| Backend xUnit entegrasyon | **75/75 geçti** | `dotnet test backend/tests/TaskForge.Api.Tests` — AuthTests(9), WorkspaceTests(13), ProjectTests(8), TaskTests(14), DependencyTests(7), SubtaskCommentTests(8), DashboardActivityTests(6), McpTests(10) |
 | Frontend Vitest | **54/54 geçti** (9 dosya) | `npm run test` — dates, labels, kanban, errors, client-token, tasksQuery, TaskCard, badges, Login |
 | Backend build | 0 hata / 0 uyarı | `dotnet build backend/src/TaskForge.Api` |
 | Frontend build + tip | temiz | `npm run build`, `npx tsc --noEmit` |
@@ -61,7 +61,7 @@ Kapsanan davranışlar: kayıt/giriş/me, yanlış şifre ve çift kayıt reddi;
 ## 6. Doğrulama Adımları
 
 1. `dotnet build backend/src/TaskForge.Api` → yeşil (0 hata, 0 uyarı).
-2. `dotnet test backend/tests/TaskForge.Api.Tests --nologo` → 73/73.
+2. `dotnet test backend/tests/TaskForge.Api.Tests --nologo` → 75/75.
 3. `cd frontend; npm run build; npx tsc --noEmit; npm run test` → yeşil, 54/54.
 4. Canlı smoke: backend :5080 + Vite :5173; login (demo), dashboard/board/calendar/activity/members sayfaları konsol hatasız açıldı; `GET /api/workspaces`, `GET /api/projects`, arama uçları doğrulandı.
 5. API & MCP smoke: `/docs` Swagger UI ve `/openapi/v1.json` yanıt veriyor; `POST /mcp` initialize + tools/list (8 araç) JWT ile 200, tokensuz 401; frontend `/api-mcp` sayfası "Bağlantıyı test et" ile canlı doğrulama yapıyor.

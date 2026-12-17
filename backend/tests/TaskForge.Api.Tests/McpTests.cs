@@ -140,4 +140,27 @@ public sealed class McpTests : ApiTestBase
 
         Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
     }
+
+    [Fact]
+    public async Task Call_WrongTypeArgument_ReturnsToolError_NotHttp500()
+    {
+        var (token, _) = await RegisterAsync("mcp-wrongtype@taskforge.dev");
+        var result = await RpcAsync(token, new
+        {
+            jsonrpc = "2.0", id = 1, method = "tools/call",
+            @params = new { name = "get_task", arguments = new { taskId = "not-a-number" } },
+        });
+
+        // Yanlış tip argüman HTTP 500 değil, JSON-RPC isError:true dönmeli.
+        Assert.True(result["result"]!["isError"]!.GetValue<bool>());
+    }
+
+    [Fact]
+    public async Task WrongTypeMethod_ReturnsInvalidRequest()
+    {
+        var (token, _) = await RegisterAsync("mcp-badmethod@taskforge.dev");
+        var result = await RpcAsync(token, new { jsonrpc = "2.0", id = 1, method = 42 });
+
+        Assert.Equal(-32600, result["error"]!["code"]!.GetValue<int>());
+    }
 }

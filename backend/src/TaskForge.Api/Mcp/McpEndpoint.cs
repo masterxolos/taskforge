@@ -68,7 +68,8 @@ public static class McpEndpoint
     {
         // id serbest biçimlidir (string/sayı); aynen yankılanır.
         var id = request["id"]?.DeepClone();
-        var method = request["method"]?.GetValue<string>();
+        // Yanlış tipli method alanı 500 yerine JSON-RPC "Invalid Request" döndürmeli.
+        var method = request["method"] is JsonValue mv && mv.TryGetValue<string>(out var m) ? m : null;
 
         if (string.IsNullOrEmpty(method))
             return ErrorNode(id, -32600, "Invalid Request");
@@ -161,7 +162,7 @@ public static class McpEndpoint
 
     private static async Task<JsonNode> ToolCallAsync(JsonNode? parameters, HttpContext http, CancellationToken ct)
     {
-        var name = parameters?["name"]?.GetValue<string>();
+        var name = parameters?["name"] is JsonValue nv && nv.TryGetValue<string>(out var n) ? n : null;
         if (string.IsNullOrEmpty(name))
             throw new McpMethodException(-32602, "Invalid params: missing tool name");
 
@@ -273,15 +274,16 @@ public static class McpEndpoint
 
         var query = db.Tasks.AsNoTracking().Where(t => t.ProjectId == projectId);
 
-        if (args["status"] is JsonValue sv && Enum.TryParse<WorkflowStatus>(sv.GetValue<string>(), true, out var status))
+        if (args["status"] is JsonValue sv && sv.TryGetValue<string>(out var statusText)
+            && Enum.TryParse<WorkflowStatus>(statusText, true, out var status))
             query = query.Where(t => t.Status == status);
 
-        if (args["search"] is JsonValue qv)
+        var search = GetString(args, "search");
+        if (!string.IsNullOrEmpty(search))
         {
-            var term = qv.GetValue<string>().Trim().ToLowerInvariant();
-            if (term.Length > 0)
-                query = query.Where(t => t.Title.ToLower().Contains(term)
-                    || (t.Description != null && t.Description.ToLower().Contains(term)));
+            var term = search.ToLowerInvariant();
+            query = query.Where(t => t.Title.ToLower().Contains(term)
+                || (t.Description != null && t.Description.ToLower().Contains(term)));
         }
 
         return JsonSerializer.SerializeToNode(await query
@@ -352,12 +354,15 @@ public static class McpEndpoint
         await access.EnsureMemberAsync(userId, project.WorkspaceId);
         await access.EnsureCanWriteAsync(userId, project.WorkspaceId);
 
-        var title = args["title"]?.GetValue<string>()?.Trim();
+        var title = GetString(args, "title");
         if (string.IsNullOrEmpty(title)) throw new BadRequestException("Title is required.");
 
         var priority = TaskPriority.Medium;
-        if (args["priority"] is JsonValue pv && !Enum.TryParse(pv.GetValue<string>(), true, out priority))
-            throw new BadRequestException("Invalid priority value.");
+        if (args["priority"] is JsonValue pv)
+        {
+            if (!pv.TryGetValue<string>(out var priorityText) || !Enum.TryParse(priorityText, true, out priority))
+                throw new BadRequestException("Invalid priority value.");
+        }
 
         var orderIndex = await db.Tasks.CountAsync(t => t.ProjectId == projectId && t.Status == WorkflowStatus.Todo);
         var now = DateTime.UtcNow;
@@ -366,7 +371,7 @@ public static class McpEndpoint
         {
             ProjectId = projectId,
             Title = title,
-            Description = args["description"]?.GetValue<string>(),
+            Description = GetString(args, "description"),
             Status = WorkflowStatus.Todo,
             Priority = priority,
             OrderIndex = orderIndex,
@@ -394,10 +399,11 @@ public static class McpEndpoint
         var project = await db.Projects.AsNoTracking().FirstAsync(p => p.Id == task.ProjectId);
         await access.EnsureCanWriteAsync(userId, project.WorkspaceId);
 
-        if (args["status"] is not JsonValue sv || !Enum.TryParse<WorkflowStatus>(sv.GetValue<string>(), true, out var newStatus))
+        if (args["status"] is not JsonValue sv || !sv.TryGetValue<string>(out var statusText)
+            || !Enum.TryParse<WorkflowStatus>(statusText, true, out var newStatus))
             throw new BadRequestException("Invalid or missing status value.");
 
-        int? orderIndex = args["orderIndex"] is JsonValue ov ? ov.GetValue<int>() : null;
+        int? orderIndex = GetIntOrNull(args, "orderIndex");
         var oldStatus = task.Status;
 
         await ops.MoveAsync(task, newStatus, orderIndex);
@@ -418,7 +424,7 @@ public static class McpEndpoint
         var project = await db.Projects.AsNoTracking().FirstAsync(p => p.Id == task.ProjectId);
         await access.EnsureCanWriteAsync(userId, project.WorkspaceId);
 
-        var content = args["content"]?.GetValue<string>()?.Trim();
+        var content = GetString(args, "content");
         if (string.IsNullOrEmpty(content)) throw new BadRequestException("Content is required.");
 
         var comment = new Comment { TaskItemId = taskId, AuthorId = userId, Content = content, CreatedAt = DateTime.UtcNow };
@@ -470,6 +476,14 @@ public static class McpEndpoint
 
     private static int GetInt(JsonObject args, string key) =>
         args[key] is JsonValue v && v.TryGetValue<int>(out var i) ? i : throw new BadRequestException($"Missing or invalid '{key}'.");
+
+    /// <summary>Zorunlu olmayan tamsayı argümanı; yanlış tip/eksik değer → null (hata fırlatmaz).</summary>
+    private static int? GetIntOrNull(JsonObject args, string key) =>
+        args[key] is JsonValue v && v.TryGetValue<int>(out var i) ? i : null;
+
+    /// <summary>Başlık/açıklama/içerik gibi metin argümanları; yanlış tip → null (çağıran karar verir).</summary>
+    private static string? GetString(JsonObject args, string key) =>
+        args[key] is JsonValue v && v.TryGetValue<string>(out var s) ? s.Trim() : null;
 
     /// <summary>tools/call içindeki yöntem hataları (bilinmeyen araç vb.) için.</summary>
     private sealed class McpMethodException(int code, string message) : Exception(message)

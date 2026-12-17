@@ -55,7 +55,7 @@ Vite, `/api` isteklerini `http://localhost:5080`'a proxy'ler.
 ## Testler
 
 ```powershell
-# Backend entegrasyon testleri (73 test)
+# Backend entegrasyon testleri (75 test)
 dotnet test backend/tests/TaskForge.Api.Tests --nologo
 
 # Frontend birim/bileşen testleri (54 test)
