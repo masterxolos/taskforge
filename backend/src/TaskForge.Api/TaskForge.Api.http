@@ -1,0 +1,38 @@
+@TaskForgeApi = http://localhost:5080
+
+### Register
+POST {{TaskForgeApi}}/api/auth/register
+Content-Type: application/json
+
+{
+  "email": "newuser@taskforge.dev",
+  "password": "Passw0rd!",
+  "displayName": "New User"
+}
+
+### Login (demo)
+POST {{TaskForgeApi}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "demo@taskforge.dev",
+  "password": "Demo1234!"
+}
+
+### Me (token gerekli — Authorization: Bearer <token>)
+GET {{TaskForgeApi}}/api/auth/me
+
+### Workspaces
+GET {{TaskForgeApi}}/api/workspaces
+
+### Projects of workspace 1
+GET {{TaskForgeApi}}/api/projects?workspaceId=1
+
+### Tasks of project 1 (filtre + sayfalama)
+GET {{TaskForgeApi}}/api/tasks?projectId=1&page=1&pageSize=20
+
+### Dashboard stats
+GET {{TaskForgeApi}}/api/dashboard/stats?workspaceId=1
+
+### Activity log
+GET {{TaskForgeApi}}/api/workspaces/1/activity?page=1&pageSize=20

@@ -1,0 +1,19 @@
+# .NET
+bin/
+obj/
+*.user
+.vs/
+
+# Node / frontend build
+node_modules/
+dist/
+
+# Veritabanı (boş bırakılırsa demo seed otomatik oluşturur)
+*.db
+*.db-shm
+*.db-wal
+
+# Log / OS
+*.log
+.DS_Store
+Thumbs.db

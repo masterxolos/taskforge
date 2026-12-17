@@ -1,0 +1,83 @@
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using TaskForge.Api.Auth;
+using TaskForge.Api.Data;
+using TaskForge.Api.Dtos;
+using TaskForge.Api.Models;
+using TaskForge.Api.Services;
+
+namespace TaskForge.Api.Controllers;
+
+[ApiController]
+[Route("api/auth")]
+public class AuthController : ControllerBase
+{
+    private static readonly PasswordHasher<User> Hasher = new();
+
+    private readonly AppDbContext _db;
+    private readonly ITokenService _tokens;
+
+    public AuthController(AppDbContext db, ITokenService tokens)
+    {
+        _db = db;
+        _tokens = tokens;
+    }
+
+    /// <summary>Yeni kullanıcı kaydeder ve JWT döner.</summary>
+    [HttpPost("register")]
+    public async Task<ActionResult<AuthResponse>> Register(RegisterRequest request)
+    {
+        var email = request.Email.Trim().ToLowerInvariant();
+        if (await _db.Users.AnyAsync(u => u.Email == email))
+            throw new ConflictException("A user with this email already exists.");
+
+        var user = new User
+        {
+            Email = email,
+            DisplayName = request.DisplayName.Trim(),
+            PasswordHash = Hasher.HashPassword(null!, request.Password),
+            CreatedAt = DateTime.UtcNow,
+        };
+
+        _db.Users.Add(user);
+        await _db.SaveChangesAsync();
+
+        return StatusCode(StatusCodes.Status201Created, BuildAuthResponse(user));
+    }
+
+    /// <summary>Email + parola ile giriş; başarılıysa JWT döner.</summary>
+    [HttpPost("login")]
+    public async Task<ActionResult<AuthResponse>> Login(LoginRequest request)
+    {
+        var email = request.Email.Trim().ToLowerInvariant();
+        var user = await _db.Users.FirstOrDefaultAsync(u => u.Email == email);
+
+        if (user is null ||
+            Hasher.VerifyHashedPassword(user, user.PasswordHash, request.Password) != PasswordVerificationResult.Success)
+        {
+            throw new UnauthorizedAccessException("Invalid email or password.");
+        }
+
+        return BuildAuthResponse(user);
+    }
+
+    /// <summary>Geçerli JWT'ye ait kullanıcı bilgisi.</summary>
+    [HttpGet("me")]
+    [Authorize]
+    public async Task<ActionResult<UserDto>> Me()
+    {
+        var userId = CurrentUser.GetId(User);
+        var user = await _db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == userId);
+        if (user is null) throw new NotFoundException("User not found.");
+
+        return Ok(new UserDto(user.Id, user.Email, user.DisplayName));
+    }
+
+    private AuthResponse BuildAuthResponse(User user)
+    {
+        var (token, expiresAt) = _tokens.CreateToken(user);
+        return new AuthResponse(token, expiresAt, new UserDto(user.Id, user.Email, user.DisplayName));
+    }
+}

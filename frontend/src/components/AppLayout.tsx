@@ -1,0 +1,228 @@
+import { useState } from 'react';
+import type { ReactNode } from 'react';
+import { Outlet, useLocation, useNavigate } from 'react-router-dom';
+import {
+  Avatar,
+  Button,
+  Dropdown,
+  Empty,
+  Form,
+  Input,
+  Layout,
+  Menu,
+  Modal,
+  Select,
+  Space,
+  Spin,
+  message,
+} from 'antd';
+import {
+  ApiOutlined,
+  CalendarOutlined,
+  DashboardOutlined,
+  HistoryOutlined,
+  LogoutOutlined,
+  MoonOutlined,
+  PlusOutlined,
+  ProjectOutlined,
+  SunOutlined,
+  TableOutlined,
+  TeamOutlined,
+  UserOutlined,
+} from '@ant-design/icons';
+import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
+import { useWorkspaces } from '../context/WorkspaceContext';
+import { extractErrorMessage } from '../api/errors';
+import { initials } from '../utils/labels';
+
+const { Sider, Header, Content } = Layout;
+
+const MENU_ITEMS = [
+  { key: '/dashboard', icon: <DashboardOutlined />, label: 'Dashboard' },
+  { key: '/projects', icon: <ProjectOutlined />, label: 'Projects' },
+  { key: '/board', icon: <TableOutlined />, label: 'Board' },
+  { key: '/calendar', icon: <CalendarOutlined />, label: 'Calendar' },
+  { key: '/activity', icon: <HistoryOutlined />, label: 'Activity' },
+  { key: '/members', icon: <TeamOutlined />, label: 'Members' },
+  { key: '/api-mcp', icon: <ApiOutlined />, label: 'API & MCP' },
+];
+
+export default function AppLayout() {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { user, logout } = useAuth();
+  const { theme, toggleTheme } = useTheme();
+  const { workspaces, selectedId, selectWorkspace, loading, error, refresh, createWorkspace } = useWorkspaces();
+
+  const [collapsed, setCollapsed] = useState(false);
+  const [createOpen, setCreateOpen] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const [form] = Form.useForm<{ name: string; description?: string }>();
+
+  const selectedKey =
+    MENU_ITEMS.find((item) => location.pathname.startsWith(item.key))?.key ?? '/dashboard';
+
+  const handleCreateWorkspace = async () => {
+    try {
+      const values = await form.validateFields();
+      setCreating(true);
+      await createWorkspace(values.name.trim(), values.description?.trim() || undefined);
+      message.success('Workspace created');
+      setCreateOpen(false);
+      form.resetFields();
+    } catch (err) {
+      if (err instanceof Error && err.message) message.error(extractErrorMessage(err));
+    } finally {
+      setCreating(false);
+    }
+  };
+
+  const userMenuItems = [
+    {
+      key: 'logout',
+      icon: <LogoutOutlined />,
+      label: 'Log out',
+      onClick: () => {
+        logout();
+        navigate('/login');
+      },
+    },
+  ];
+
+  let body: ReactNode;
+  if (loading) {
+    body = (
+      <div style={{ display: 'flex', justifyContent: 'center', padding: 80 }}>
+        <Spin size="large" tip="Loading workspaces…" />
+      </div>
+    );
+  } else if (error && workspaces.length === 0) {
+    body = (
+      <Empty description={error}>
+        <Button onClick={() => void refresh()}>Retry</Button>
+      </Empty>
+    );
+  } else if (workspaces.length === 0) {
+    body = (
+      <div style={{ display: 'flex', justifyContent: 'center', padding: 80 }}>
+        <Empty description="You are not a member of any workspace yet.">
+          <Button type="primary" icon={<PlusOutlined />} onClick={() => setCreateOpen(true)}>
+            Create workspace
+          </Button>
+        </Empty>
+      </div>
+    );
+  } else {
+    body = <Outlet />;
+  }
+
+  return (
+    <Layout style={{ minHeight: '100vh' }}>
+      <Sider
+        collapsible
+        collapsed={collapsed}
+        onCollapse={setCollapsed}
+        breakpoint="lg"
+        width={220}
+        theme={theme === 'dark' ? 'dark' : 'light'}
+      >
+        <div
+          style={{
+            height: 48,
+            margin: 8,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 8,
+            color: '#1677ff',
+            fontWeight: 700,
+            fontSize: collapsed ? 14 : 18,
+            whiteSpace: 'nowrap',
+            overflow: 'hidden',
+          }}
+        >
+          <ProjectOutlined /> {!collapsed && 'TaskForge'}
+        </div>
+        <Menu
+          theme={theme === 'dark' ? 'dark' : 'light'}
+          mode="inline"
+          selectedKeys={[selectedKey]}
+          items={MENU_ITEMS}
+          onClick={({ key }) => navigate(key)}
+        />
+      </Sider>
+
+      <Layout>
+        <Header
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 12,
+            paddingInline: 16,
+            background: theme === 'dark' ? '#141414' : '#ffffff',
+            borderBottom: '1px solid rgba(128,128,128,0.2)',
+          }}
+        >
+          <Space size="middle">
+            <Select
+              aria-label="Workspace"
+              style={{ minWidth: 180 }}
+              placeholder="Select workspace"
+              value={selectedId}
+              onChange={(value: number) => selectWorkspace(value)}
+              options={workspaces.map((w) => ({ value: w.id, label: w.name }))}
+            />
+          </Space>
+
+          <Space size="middle">
+            <Button
+              type="text"
+              icon={theme === 'dark' ? <SunOutlined /> : <MoonOutlined />}
+              onClick={toggleTheme}
+              aria-label="Toggle theme"
+            />
+            <Dropdown menu={{ items: userMenuItems }} trigger={['click']}>
+              <Space style={{ cursor: 'pointer' }}>
+                <Avatar style={{ backgroundColor: '#1677ff' }} icon={<UserOutlined />}>
+                  {user ? initials(user.displayName) : '?'}
+                </Avatar>
+                {!collapsed && <span>{user?.displayName}</span>}
+              </Space>
+            </Dropdown>
+          </Space>
+        </Header>
+
+        <Content style={{ padding: 24, background: theme === 'dark' ? '#000' : '#f5f5f5', minHeight: 280 }}>
+          {body}
+        </Content>
+      </Layout>
+
+      <Modal
+        title="Create workspace"
+        open={createOpen}
+        onOk={() => void handleCreateWorkspace()}
+        confirmLoading={creating}
+        onCancel={() => {
+          setCreateOpen(false);
+          form.resetFields();
+        }}
+        okText="Create"
+      >
+        <Form form={form} layout="vertical">
+          <Form.Item
+            name="name"
+            label="Name"
+            rules={[{ required: true, message: 'Workspace name is required.' }]}
+          >
+            <Input placeholder="e.g. Product Team" maxLength={100} />
+          </Form.Item>
+          <Form.Item name="description" label="Description">
+            <Input.TextArea rows={3} maxLength={500} placeholder="Optional" />
+          </Form.Item>
+        </Form>
+      </Modal>
+    </Layout>
+  );
+}
