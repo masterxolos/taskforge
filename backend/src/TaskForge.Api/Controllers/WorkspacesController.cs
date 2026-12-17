@@ -215,9 +215,17 @@ public class WorkspacesController : ControllerBase
             .FirstOrDefaultAsync(m => m.WorkspaceId == id && m.UserId == memberUserId);
         if (member is null) throw new NotFoundException("Member not found.");
 
+        // Çıkarılan kişiye atanmış görevler atanmamış hale gelir; aksi halde bu görevler artık
+        // geçerli olmayan bir atamayla kalır ve düzenlenemez.
+        await using var tx = await _db.Database.BeginTransactionAsync();
+        await _db.Tasks
+            .Where(t => t.Project.WorkspaceId == id && t.AssigneeId == memberUserId)
+            .ExecuteUpdateAsync(s => s.SetProperty(t => t.AssigneeId, (int?)null));
+
         _db.WorkspaceMembers.Remove(member);
         _activity.Log(id, ActivityAction.MemberRemoved, userId, details: new { userId = memberUserId });
         await _db.SaveChangesAsync();
+        await tx.CommitAsync();
         return NoContent();
     }
 

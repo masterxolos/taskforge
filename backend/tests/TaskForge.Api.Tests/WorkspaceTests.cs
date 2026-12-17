@@ -228,4 +228,27 @@ public class WorkspaceTests : ApiTestBase
         var get = await SendAsync(HttpMethod.Get, $"/api/workspaces/{wsId}", token);
         Assert.Equal(HttpStatusCode.NotFound, get.StatusCode);
     }
+
+    [Fact]
+    public async Task RemoveMember_UnassignsTheirTasks_AndTasksStayEditable()
+    {
+        var (adminToken, _) = await RegisterAsync("rm2-admin@taskforge.dev");
+        var wsId = await CreateWorkspaceAsync(adminToken);
+        var (_, targetId) = await RegisterAsync("rm2-target@taskforge.dev");
+        await AddMemberAsync(adminToken, wsId, "rm2-target@taskforge.dev", "Member");
+        var projectId = await CreateProjectAsync(adminToken, wsId);
+        var task = await CreateTaskAsync(adminToken, projectId, new Dictionary<string, object?> { ["assigneeId"] = targetId });
+        Assert.Equal(targetId, task.AssigneeId);
+
+        var remove = await SendAsync(HttpMethod.Delete, $"/api/workspaces/{wsId}/members/{targetId}", adminToken);
+        Assert.Equal(HttpStatusCode.NoContent, remove.StatusCode);
+
+        var detail = await (await SendAsync(HttpMethod.Get, $"/api/tasks/{task.Id}", adminToken))
+            .Content.ReadFromJsonAsync<TaskDetailDto>(Json);
+        Assert.Null(detail!.AssigneeId);
+
+        var update = await SendAsync(HttpMethod.Put, $"/api/tasks/{task.Id}", adminToken,
+            new { title = "Renamed after member left", assigneeId = (int?)null });
+        Assert.Equal(HttpStatusCode.OK, update.StatusCode);
+    }
 }

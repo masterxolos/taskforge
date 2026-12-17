@@ -214,7 +214,9 @@ public class TasksController : ControllerBase
 
         task.Description = string.IsNullOrWhiteSpace(request.Description) ? null : request.Description.Trim();
 
-        await ValidateAssigneeAsync(request.AssigneeId, project.WorkspaceId);
+        // Yalnızca atanan kişi değiştiyse doğrula: istemci her güncellemede mevcut değeri de gönderir.
+        if (request.AssigneeId != task.AssigneeId)
+            await ValidateAssigneeAsync(request.AssigneeId, project.WorkspaceId);
         task.AssigneeId = request.AssigneeId;
         task.DueDate = request.DueDate;
 
