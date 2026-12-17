@@ -7,7 +7,7 @@ import * as authApi from '../api/auth';
 import { extractErrorMessage } from '../api/errors';
 import type { UserDto } from '../api/types';
 
-const MAX_BYTES = 300 * 1024; // ~300 KB binary → base64 ≈ 400K chars (backend limit)
+const MAX_BYTES = 2 * 1024 * 1024; // 2 MB binary → base64 ≈ 2.7M chars (backend limit)
 
 interface ProfilePictureModalProps {
   open: boolean;
@@ -40,7 +40,7 @@ export default function ProfilePictureModal({ open, currentAvatar, onClose, onSa
         return false;
       }
       if (file.size > MAX_BYTES) {
-        setError(t('profilePicture.tooLarge', { kb: Math.round(MAX_BYTES / 1024) }));
+        setError(t('profilePicture.tooLarge', { mb: MAX_BYTES / (1024 * 1024) }));
         return false;
       }
       const reader = new FileReader();

@@ -35,6 +35,6 @@ public record AuthResponse(string Token, DateTime ExpiresAt, UserDto User);
 /// <summary>Profil fotoğrafı güncelleme isteği. Null/boş → fotoğrafı kaldırır.</summary>
 public class SetAvatarRequest
 {
-    /// <summary>Base64 data URL (data:image/png;base64,...). Maks ~300 KB ikili veri.</summary>
+    /// <summary>Base64 data URL (data:image/png;base64,...). Maks 2 MB ikili veri.</summary>
     public string? AvatarBase64 { get; set; }
 }

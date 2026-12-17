@@ -213,12 +213,12 @@
   "profilePicture": {
     "title": "Profile picture",
     "notImage": "Please choose an image file.",
-    "tooLarge": "Image is too large (max {{kb}} KB).",
+    "tooLarge": "Image is too large (max {{mb}} MB).",
     "readError": "Could not read the file.",
     "updated": "Profile picture updated",
     "removed": "Profile picture removed",
     "dragText": "Click or drag an image here",
-    "dragHint": "PNG/JPG/WebP, max 300 KB — stored as base64 in the database.",
+    "dragHint": "PNG/JPG/WebP, max 2 MB — stored as base64 in the database.",
     "removeCurrent": "Remove current picture"
   },
   "notFound": {

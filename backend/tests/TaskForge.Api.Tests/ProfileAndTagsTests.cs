@@ -40,7 +40,7 @@ public class ProfileAndTagsTests : ApiTestBase
     public async Task Avatar_TooLarge_Rejected_400()
     {
         var (token, _) = await RegisterAsync("avatar-big@taskforge.dev");
-        var huge = "data:image/png;base64," + new string('A', 400_001);
+        var huge = "data:image/png;base64," + new string('A', 2_800_001);
 
         var response = await SendAsync(HttpMethod.Put, "/api/auth/me/avatar", token, new { avatarBase64 = huge });
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);

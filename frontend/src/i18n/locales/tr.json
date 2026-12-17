@@ -213,12 +213,12 @@
   "profilePicture": {
     "title": "Profil fotoğrafı",
     "notImage": "Lütfen bir görsel dosyası seçin.",
-    "tooLarge": "Görsel çok büyük (maks {{kb}} KB).",
+    "tooLarge": "Görsel çok büyük (maks {{mb}} MB).",
     "readError": "Dosya okunamadı.",
     "updated": "Profil fotoğrafı güncellendi",
     "removed": "Profil fotoğrafı kaldırıldı",
     "dragText": "Bir görseli buraya tıklayın veya sürükleyin",
-    "dragHint": "PNG/JPG/WebP, maks 300 KB — veritabanında base64 olarak saklanır.",
+    "dragHint": "PNG/JPG/WebP, maks 2 MB — veritabanında base64 olarak saklanır.",
     "removeCurrent": "Mevcut fotoğrafı kaldır"
   },
   "notFound": {

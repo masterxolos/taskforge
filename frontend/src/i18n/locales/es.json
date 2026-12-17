@@ -213,12 +213,12 @@
   "profilePicture": {
     "title": "Foto de perfil",
     "notImage": "Seleccione un archivo de imagen.",
-    "tooLarge": "La imagen es demasiado grande (máx. {{kb}} KB).",
+    "tooLarge": "La imagen es demasiado grande (máx. {{mb}} MB).",
     "readError": "No se pudo leer el archivo.",
     "updated": "Foto de perfil actualizada",
     "removed": "Foto de perfil eliminada",
     "dragText": "Haga clic o arrastre una imagen aquí",
-    "dragHint": "PNG/JPG/WebP, máx. 300 KB — se almacena como base64 en la base de datos.",
+    "dragHint": "PNG/JPG/WebP, máx. 2 MB — se almacena como base64 en la base de datos.",
     "removeCurrent": "Quitar la foto actual"
   },
   "notFound": {

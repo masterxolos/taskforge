@@ -89,9 +89,10 @@ public class AuthController : ControllerBase
         {
             if (!avatar.StartsWith("data:image/", StringComparison.OrdinalIgnoreCase))
                 throw new BadRequestException("Avatar must be a base64 data URL starting with 'data:image/'.");
-            // ~300 KB ikili veri ≈ 400K karakter base64; SQLite metin kolonu için güvenli sınır.
-            if (avatar.Length > 400_000)
-                throw new BadRequestException("Avatar is too large (max ~300 KB).");
+            // 2 MB ikili veri ≈ 2.8M karakter base64; SQLite metin kolonu + Kestrel gövde sınırı için güvenli sınır.
+            // 2 MB binary → base64 data URL ≈ 2.8M chars (prefix + padding dahil).
+            if (avatar.Length > 2_800_000)
+                throw new BadRequestException("Avatar is too large (max 2 MB).");
         }
 
         user.Avatar = string.IsNullOrEmpty(avatar) ? null : avatar;
