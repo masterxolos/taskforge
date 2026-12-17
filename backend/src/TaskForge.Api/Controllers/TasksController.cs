@@ -256,6 +256,9 @@ public class TasksController : ControllerBase
         var referencing = await _db.TaskDependencies.Where(d => d.DependsOnTaskId == id).ToListAsync();
         if (referencing.Count > 0) _db.TaskDependencies.RemoveRange(referencing);
 
+        // Kolonda boşluk kalmasın: kalan görevler 0'dan yeniden numaralanır.
+        await _ops.RenumberColumnAsync(task.ProjectId, task.Status, task.Id);
+
         _activity.Log(project.WorkspaceId, ActivityAction.TaskDeleted, userId, project.Id, null, new { title = task.Title });
         _db.Tasks.Remove(task);
         await _db.SaveChangesAsync();

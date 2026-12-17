@@ -12,6 +12,9 @@ public interface ITaskOperationsService
 
     /// <summary>Bağımlılık ekler. Self-reference, çapraz proje, duplicate ve circular bağımlılığı reddeder.</summary>
     Task<TaskDependency> AddDependencyAsync(int taskId, int dependsOnTaskId);
+
+    /// <summary>Bir kolonu 0'dan itibaren boşluksuz yeniden numaralandırır; excludeTaskId (taşınan/silinen görev) hariç.</summary>
+    Task RenumberColumnAsync(int projectId, WorkflowStatus status, int? excludeTaskId = null);
 }
 
 public class TaskOperationsService : ITaskOperationsService
@@ -42,20 +45,24 @@ public class TaskOperationsService : ITaskOperationsService
             columnTasks[i].OrderIndex = i;
         }
 
-        // Eski kolondaki boşlukları kapat (kolon değiştiyse)
+        // Eski kolondaki boşlukları kapat (kolon değiştiyse). Taşınan görev hariç tutulmalı: veritabanında
+        // hâlâ eski kolonda göründüğü için önceden bu döngü yeni konumunu eski sırasıyla eziyordu.
         if (oldStatus != newStatus)
-        {
-            var remaining = await _db.Tasks
-                .Where(t => t.ProjectId == task.ProjectId && t.Status == oldStatus)
-                .OrderBy(t => t.OrderIndex)
-                .ThenBy(t => t.Id)
-                .ToListAsync();
-
-            for (var i = 0; i < remaining.Count; i++)
-                remaining[i].OrderIndex = i;
-        }
+            await RenumberColumnAsync(task.ProjectId, oldStatus, task.Id);
 
         task.UpdatedAt = DateTime.UtcNow;
+    }
+
+    public async Task RenumberColumnAsync(int projectId, WorkflowStatus status, int? excludeTaskId = null)
+    {
+        var remaining = await _db.Tasks
+            .Where(t => t.ProjectId == projectId && t.Status == status && t.Id != excludeTaskId)
+            .OrderBy(t => t.OrderIndex)
+            .ThenBy(t => t.Id)
+            .ToListAsync();
+
+        for (var i = 0; i < remaining.Count; i++)
+            remaining[i].OrderIndex = i;
     }
 
     public async Task<TaskDependency> AddDependencyAsync(int taskId, int dependsOnTaskId)

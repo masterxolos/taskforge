@@ -293,4 +293,42 @@ public class TaskTests : ApiTestBase
         var calisma = await GetTasksAsync(token, $"projectId={projectId}&search={Uri.EscapeDataString("ÇALIŞMA")}");
         Assert.Single(calisma.Items);
     }
+
+    [Fact]
+    public async Task Move_ToAnotherColumn_KeepsTheRequestedPosition()
+    {
+        var (token, projectId) = await SetupProjectAsync();
+        var t1 = await CreateTaskAsync(token, projectId, new Dictionary<string, object?> { ["status"] = "Todo" });
+        var t2 = await CreateTaskAsync(token, projectId, new Dictionary<string, object?> { ["status"] = "Todo" });
+        var t3 = await CreateTaskAsync(token, projectId, new Dictionary<string, object?> { ["status"] = "InProgress" });
+        var t4 = await CreateTaskAsync(token, projectId, new Dictionary<string, object?> { ["status"] = "InProgress" });
+
+        // t1 (Todo'nun başı) -> InProgress'in sonu
+        await SendAsync(HttpMethod.Patch, $"/api/tasks/{t1.Id}/move", token,
+            new { status = "InProgress", orderIndex = 2 });
+
+        var inProgress = await GetTasksAsync(token, $"projectId={projectId}&status=InProgress&pageSize=50");
+        Assert.Equal(new[] { t3.Id, t4.Id, t1.Id }, inProgress.Items.Select(t => t.Id).ToArray());
+        Assert.Equal(new[] { 0, 1, 2 }, inProgress.Items.Select(t => t.OrderIndex).ToArray());
+
+        var todo = await GetTasksAsync(token, $"projectId={projectId}&status=Todo&pageSize=50");
+        Assert.Equal(new[] { t2.Id }, todo.Items.Select(t => t.Id).ToArray());
+        Assert.Equal(0, todo.Items[0].OrderIndex);
+    }
+
+    [Fact]
+    public async Task Delete_RenumbersTheRestOfTheColumn()
+    {
+        var (token, projectId) = await SetupProjectAsync();
+        var a = await CreateTaskAsync(token, projectId, new Dictionary<string, object?> { ["status"] = "Todo" });
+        var b = await CreateTaskAsync(token, projectId, new Dictionary<string, object?> { ["status"] = "Todo" });
+        var c = await CreateTaskAsync(token, projectId, new Dictionary<string, object?> { ["status"] = "Todo" });
+
+        var delete = await SendAsync(HttpMethod.Delete, $"/api/tasks/{b.Id}", token);
+        Assert.Equal(HttpStatusCode.NoContent, delete.StatusCode);
+
+        var todo = await GetTasksAsync(token, $"projectId={projectId}&status=Todo&pageSize=50");
+        Assert.Equal(new[] { a.Id, c.Id }, todo.Items.Select(t => t.Id).ToArray());
+        Assert.Equal(new[] { 0, 1 }, todo.Items.Select(t => t.OrderIndex).ToArray());
+    }
 }
