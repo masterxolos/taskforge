@@ -21,7 +21,9 @@ builder.Services.AddOpenApi();
 // Connection string tembel okunur: test altyapısı (WebApplicationFactory) konfigürasyon
 // override'larını Build aşamasında uygular; erken okuma override'ı kaçırmamalı.
 builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseSqlite(builder.Configuration.GetConnectionString("Default") ?? "Data Source=taskforge.db"));
+    options.UseSqlite(builder.Configuration.GetConnectionString("Default") ?? "Data Source=taskforge.db")
+           // SQLite lower() yalnızca ASCII küçültür; Türkçe vb. harflerle aramayı düzeltir.
+           .AddInterceptors(new SqliteUnicodeFunctions()));
 
 // ---------- JWT Authentication ----------
 // appsettings.json'daki anahtar herkese açıktır: yalnızca Development/Testing'de kullanılır.

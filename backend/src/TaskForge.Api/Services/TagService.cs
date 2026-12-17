@@ -30,7 +30,7 @@ public class TagService : ITagService
         var cleaned = names
             .Select(n => n.Trim())
             .Where(n => n.Length > 0 && n.Length <= 50)
-            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .DistinctBy(n => TextFold.Fold(n))
             .ToList();
 
         if (cleaned.Count == 0) return new TagResolveResult([], 0);
@@ -40,13 +40,16 @@ public class TagService : ITagService
         var existing = await _db.Tags.AsNoTracking()
             .Where(t => t.WorkspaceId == workspaceId)
             .ToListAsync();
-        var byName = existing.ToDictionary(t => t.Name.ToLowerInvariant(), t => t);
+        // Büyük/küçük harf farkıyla aynı isimde birden fazla etiket olabilir; ilki kullanılır (çökme yerine).
+        var byName = existing
+            .GroupBy(t => TextFold.Fold(t.Name)!)
+            .ToDictionary(g => g.Key, g => g.OrderBy(t => t.Id).First());
 
         var result = new List<Tag>();
         var createdCount = 0;
         foreach (var name in cleaned)
         {
-            if (byName.TryGetValue(name.ToLowerInvariant(), out var found))
+            if (byName.TryGetValue(TextFold.Fold(name)!, out var found))
             {
                 result.Add(found);
                 continue;

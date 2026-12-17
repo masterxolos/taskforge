@@ -70,7 +70,7 @@ public class TasksController : ControllerBase
         if (!string.IsNullOrWhiteSpace(search))
         {
             // SQLite'ta Contains büyük/küçük harfe duyarlı olabilir; iki tarafı da küçültüyoruz.
-            var term = search.Trim().ToLowerInvariant();
+            var term = TextFold.Fold(search.Trim())!;
             query = query.Where(t => t.Title.ToLower().Contains(term)
                 || (t.Description != null && t.Description.ToLower().Contains(term)));
         }

@@ -50,7 +50,8 @@ public class TagsController : ControllerBase
         var name = request.Name.Trim();
         if (name.Length == 0) throw new BadRequestException("Name cannot be empty.");
 
-        var duplicate = await _db.Tags.AnyAsync(t => t.WorkspaceId == request.WorkspaceId && t.Name.ToLower() == name.ToLower());
+        var folded = TextFold.Fold(name);
+        var duplicate = await _db.Tags.AnyAsync(t => t.WorkspaceId == request.WorkspaceId && t.Name.ToLower() == folded);
         if (duplicate) throw new ConflictException("A tag with this name already exists in the workspace.");
 
         var tag = new Tag
@@ -79,7 +80,7 @@ public class TagsController : ControllerBase
         var names = request.Names
             .Select(n => n.Trim())
             .Where(n => n.Length > 0 && n.Length <= 50)
-            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .DistinctBy(n => TextFold.Fold(n))
             .ToList();
 
         // SQLite'ta Contains case-sensitive olduğundan tüm workspace etiketleri çekilip
@@ -87,12 +88,15 @@ public class TagsController : ControllerBase
         var existing = await _db.Tags.AsNoTracking()
             .Where(t => t.WorkspaceId == request.WorkspaceId)
             .ToListAsync();
-        var byName = existing.ToDictionary(t => t.Name.ToLowerInvariant(), t => t);
+        // Büyük/küçük harf farkıyla aynı isimde birden fazla etiket olabilir; ilki kullanılır (çökme yerine).
+        var byName = existing
+            .GroupBy(t => TextFold.Fold(t.Name)!)
+            .ToDictionary(g => g.Key, g => g.OrderBy(t => t.Id).First());
 
         var result = new List<TagDto>();
         foreach (var name in names)
         {
-            if (byName.TryGetValue(name.ToLowerInvariant(), out var found))
+            if (byName.TryGetValue(TextFold.Fold(name)!, out var found))
             {
                 result.Add(new TagDto(found.Id, found.Name, found.Color));
                 continue;
@@ -125,7 +129,8 @@ public class TagsController : ControllerBase
         var name = request.Name.Trim();
         if (name.Length == 0) throw new BadRequestException("Name cannot be empty.");
 
-        var duplicate = await _db.Tags.AnyAsync(t => t.WorkspaceId == tag.WorkspaceId && t.Id != id && t.Name.ToLower() == name.ToLower());
+        var folded = TextFold.Fold(name);
+        var duplicate = await _db.Tags.AnyAsync(t => t.WorkspaceId == tag.WorkspaceId && t.Id != id && t.Name.ToLower() == folded);
         if (duplicate) throw new ConflictException("A tag with this name already exists in the workspace.");
 
         tag.Name = name;

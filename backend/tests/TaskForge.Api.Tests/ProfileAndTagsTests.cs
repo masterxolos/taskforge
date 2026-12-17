@@ -123,4 +123,24 @@ public class ProfileAndTagsTests : ApiTestBase
             new { workspaceId = wsId, names = new[] { "x" } });
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
+
+    [Fact]
+    public async Task CreateTag_DuplicateCheck_IsCaseInsensitive_ForNonAsciiLetters()
+    {
+        var (token, _) = await RegisterAsync("tags-unicode@taskforge.dev");
+        var wsId = await CreateWorkspaceAsync(token);
+
+        var first = await SendAsync(HttpMethod.Post, "/api/tags", token, new { workspaceId = wsId, name = "Önemli" });
+        Assert.Equal(HttpStatusCode.Created, first.StatusCode);
+
+        var second = await SendAsync(HttpMethod.Post, "/api/tags", token, new { workspaceId = wsId, name = "önemli" });
+        Assert.Equal(HttpStatusCode.Conflict, second.StatusCode);
+
+        var resolve = await SendAsync(HttpMethod.Post, "/api/tags/resolve", token,
+            new { workspaceId = wsId, names = new[] { "ÖNEMLİ" } });
+        Assert.Equal(HttpStatusCode.OK, resolve.StatusCode);
+        var resolved = await resolve.Content.ReadFromJsonAsync<List<TagDto>>(Json);
+        Assert.Single(resolved!);
+        Assert.Equal("Önemli", resolved![0].Name);
+    }
 }

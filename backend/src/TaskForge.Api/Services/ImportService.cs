@@ -110,7 +110,9 @@ public class ImportService : IImportService
                 if (label.Length is > 0 and <= 50) allLabels.Add(label);
 
         var resolved = await _tags.ResolveAsync(request.WorkspaceId, allLabels, userId);
-        var tagByName = resolved.Tags.ToDictionary(t => t.Name.ToLowerInvariant(), t => t);
+        var tagByName = resolved.Tags
+            .GroupBy(t => TextFold.Fold(t.Name)!)
+            .ToDictionary(g => g.Key, g => g.First());
         var tagsCreated = resolved.CreatedCount;
 
         var created = 0;
@@ -152,7 +154,7 @@ public class ImportService : IImportService
 
             foreach (var label in SplitMulti(MapCell(header, mapping.Labels, row)))
             {
-                if (tagByName.TryGetValue(label.ToLowerInvariant(), out var tag))
+                if (tagByName.TryGetValue(TextFold.Fold(label)!, out var tag) && task.Tags.All(tt => tt.TagId != tag.Id))
                     task.Tags.Add(new TaskTag { TagId = tag.Id });
             }
 

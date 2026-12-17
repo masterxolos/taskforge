@@ -281,7 +281,7 @@ public static class McpEndpoint
         var search = GetString(args, "search");
         if (!string.IsNullOrEmpty(search))
         {
-            var term = search.ToLowerInvariant();
+            var term = TextFold.Fold(search)!;
             query = query.Where(t => t.Title.ToLower().Contains(term)
                 || (t.Description != null && t.Description.ToLower().Contains(term)));
         }

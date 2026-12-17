@@ -275,4 +275,22 @@ public class TaskTests : ApiTestBase
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
+
+    [Fact]
+    public async Task List_SearchIsCaseInsensitive_ForNonAsciiLetters()
+    {
+        var (token, projectId) = await SetupProjectAsync();
+        await CreateTaskAsync(token, projectId, new Dictionary<string, object?> { ["title"] = "Ödeme planı" });
+        await CreateTaskAsync(token, projectId, new Dictionary<string, object?> { ["title"] = "İstanbul ofisi" });
+        await CreateTaskAsync(token, projectId, new Dictionary<string, object?> { ["title"] = "Çalışma takvimi" });
+
+        var odeme = await GetTasksAsync(token, $"projectId={projectId}&search={Uri.EscapeDataString("ödeme")}");
+        Assert.Single(odeme.Items);
+
+        var istanbul = await GetTasksAsync(token, $"projectId={projectId}&search={Uri.EscapeDataString("istanbul")}");
+        Assert.Single(istanbul.Items);
+
+        var calisma = await GetTasksAsync(token, $"projectId={projectId}&search={Uri.EscapeDataString("ÇALIŞMA")}");
+        Assert.Single(calisma.Items);
+    }
 }
