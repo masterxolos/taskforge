@@ -2,73 +2,73 @@
 
 > GitHub: https://github.com/masterxolos/taskforge
 
-Linear/Trello benzeri, **workspace bazlı proje yönetim uygulaması**. Kanban panosu, görevler (alt görevler, bağımlılıklar, etiketler, yorumlar), aktivite geçmişi, dashboard istatistikleri, takvim görünümü, rol tabanlı yetkilendirme, **OpenAPI/Swagger + MCP sunucusu** (Claude/Codex entegrasyonu), **CSV dışa/içe aktarma** (Jira/Trello/Linear/Asana) ve **4 dilli arayüz** (EN/TR/ES/DE).
+A Linear/Trello-style, **workspace-based project management app**. Kanban board, tasks (subtasks, dependencies, tags, comments), activity history, dashboard stats, calendar view, role-based authorization, **OpenAPI/Swagger + MCP server** (Claude/Codex integration), **CSV export/import** (Jira/Trello/Linear/Asana), and a **4-language UI** (EN/TR/ES/DE).
 
-| Panel (Dashboard) | Kanban Panosu |
+| Dashboard | Kanban Board |
 |---|---|
 | ![Dashboard](docs/screenshots/dashboard.jpeg) | ![Kanban Board](docs/screenshots/board.jpeg) |
 
 ---
 
-## Özellikler
+## Features
 
-### 🔐 Kimlik doğrulama ve roller
-- JWT tabanlı kayıt / giriş; parola hash'leme
-- Workspace başına **3 rol**: **Admin** (her şey + üye yönetimi), **Member** (görev/proje yazma), **Viewer** (salt okuma)
-- Yetkilendirme hem backend'de (`IWorkspaceAccessService`) hem frontend'de uygulanır
-- Non-member erişimi **404** döner (varlık sızıntısı yok); merkezi exception middleware'i (400/403/404/409)
+### 🔐 Authentication & Roles
+- JWT-based sign-up / sign-in; password hashing
+- **3 roles per workspace**: **Admin** (everything + member management), **Member** (write tasks/projects), **Viewer** (read-only)
+- Authorization enforced on both backend (`IWorkspaceAccessService`) and frontend
+- Non-member access returns **404** (no entity leakage); central exception middleware (400/403/404/409)
 
-### 🗂️ Workspace'ler ve projeler
-- Çoklu workspace; her kullanıcı birden fazla workspace'e üye olabilir
-- Workspace oluşturma, üye ekleme/rol değiştirme/çıkarma, üye listesi
-- Projeler: renk, açıklama, durum, görev sayısı ve tamamlanma yüzdesi
-- Workspace veri izolasyonu: sorgular her zaman üye olunmuş workspace ile sınırlı
+### 🗂️ Workspaces & Projects
+- Multiple workspaces per user; workspace switcher in the app
+- Create workspaces, add members / change roles / remove members, member list
+- Projects: color, description, status, task counts and completion percentage
+- Workspace data isolation: every query is scoped to workspaces the user belongs to
 
-### ✅ Görevler
-- Başlık, açıklama, durum (Bekleme/Yapılacak/Devam/Tamamlandı), öncelik (Düşük/Orta/Yüksek/Acil), atama, deadline, etiketler
-- **Alt görevler** ve tamamlanma progress bar'ı
-- **Bağımlılıklar** — döngü oluşturan bağımlılık **409** ile reddedilir (DFS tabanlı circular kontrol)
-- **Yorumlar** ve serbest etiket girişi (idempotent resolve — aynı ad tekrarlanınca yeni kopya oluşturmaz)
-- Arama (case-insensitive), filtre (durum/öncelik/atanan/etiket), sıralama, sayfalama
-- Kanban'da **drag & drop** ile kolon değiştirme (`PATCH /api/tasks/{id}/move` — kolon yeniden numaralama ile)
+### ✅ Tasks
+- Title, description, status (Backlog / Todo / In Progress / Done), priority (Low / Medium / High / Urgent), assignee, due date, tags
+- **Subtasks** with completion progress bars
+- **Dependencies** — circular dependencies are rejected with **409** (DFS-based cycle detection)
+- **Comments** and free-form tag entry (idempotent resolve — re-using a name never creates duplicates)
+- Search (case-insensitive), filters (status/priority/assignee/tag), sorting, pagination
+- **Drag & drop** Kanban (`PATCH /api/tasks/{id}/move` with column re-numbering)
 
-### 📊 Panel, takvim ve aktivite
-- Dashboard: toplam/tamamlanan/gecikmiş görevler, yaklaşan deadline'lar, durum ve öncelik dağılımları, proje ilerlemeleri, son aktiviteler
-- **Takvim görünümü**: ay/yıl seçici, deadline'ların gün hücrelerinde renkli rozetleri
-- **Aktivite geçmişi (audit log)**: görev/proje/etiket/üye/import olaylarının zaman içindeki kaydı, sayfalı
-- Profil fotoğrafı yükleme (base64, maks 2 MB)
+### 📊 Dashboard, Calendar & Activity
+- Dashboard: total / done / overdue tasks, upcoming due dates, status & priority breakdowns, project progress, recent activity
+- **Calendar view**: month/year picker, due dates as colored badges on day cells
+- **Activity history (audit log)**: task/project/tag/member/import events, paginated
+- Profile picture upload (base64, up to 2 MB)
 
-### ⚙️ Ayarlar sayfası (`/settings`)
-- **Dil**: English / Türkçe / Español / Deutsch — ilk açılışta tarayıcı dili algılanır ve kaydedilir; sonradan değiştirilebilir (antd bileşen yerelleştirmesi + tarih biçimleri de dile uyar)
-- **Dışa aktarma**: proje görevlerini **CSV** (düz tablo; alt görevler/bağımlılıklar/yorumlar hücre içinde) veya **JSON** (tam yapı) olarak indir
-- **İçe aktarma**: **Jira / Trello / Linear / Asana** CSV dışa aktarımlarını yükle — kaynak başlık imzalarından otomatik algılanır, kolon eşlemesi ve örnek satırlar önizlenir, sonra hedef projeye aktarılır. Durum/priorite/atanan/etiket akıllı eşlenir; eşleşmeyen atananlar raporlanarak atlanır (içe aktarma durmaz)
+### ⚙️ Settings page (`/settings`)
+- **Language**: English / Türkçe / Español / Deutsch — browser language is auto-detected and saved on first visit; changeable anytime (Ant Design component localization + date formats follow the language)
+- **Export**: download a project's tasks as **CSV** (flat table; subtasks/dependencies/comments merged into cells) or **JSON** (full nested structure)
+- **Import**: upload a CSV export from **Jira / Trello / Linear / Asana** — the source is auto-detected from header signatures, column mapping and sample rows are previewed before anything is imported. Status/priority/assignee/tags are mapped intelligently; unmatched assignees are reported and skipped without aborting the import
 
 ### 🔌 API & MCP
-- **REST API**: OpenAPI 3.0 şeması + Swagger UI (tüm uçlar JWT korumalı)
-- **MCP sunucusu** (`POST /mcp`, Streamable HTTP, JSON-RPC 2.0, stateless): 8 araç — `list_workspaces`, `list_projects`, `list_tasks`, `get_task`, `create_task`, `move_task`, `add_comment`, `dashboard_stats`
-- Claude ve OpenAI Codex için hazır yapılandırmalar "API & MCP" sayfasında tek tıkla kopyalanabilir
+- **REST API**: OpenAPI 3.0 schema + Swagger UI (all endpoints JWT-protected)
+- **MCP server** (`POST /mcp`, Streamable HTTP, JSON-RPC 2.0, stateless): 8 tools — `list_workspaces`, `list_projects`, `list_tasks`, `get_task`, `create_task`, `move_task`, `add_comment`, `dashboard_stats`
+- Ready-to-copy configurations for Claude and OpenAI Codex on the "API & MCP" page
 
-### 🎨 Arayüz
-- Ant Design 5 tabanlı, responsive (mobil uyumlu) düzen
-- **Dark / light mode** (tek tuşla geçiş)
-- i18n: tüm arayüz metinleri 4 dilde
-- Demo verisi ile ilk açılışta hazır workspace'ler/projeler/görevler
+### 🎨 UI
+- Ant Design 5 based, responsive (mobile-friendly) layout
+- **Dark / light mode** (one-click toggle)
+- i18n: every UI string available in 4 languages
+- Demo data seeded on first run
 
 ---
 
-## Ekran görüntüleri
+## Screenshots
 
-> Arayüz 4 dilde çalışır; aşağıdaki görüntüler Türkçe yereldedir.
+> The UI runs in 4 languages; screenshots below show the Turkish locale.
 
-| Giriş | Projeler |
+| Sign in | Projects |
 |---|---|
 | ![Login](docs/screenshots/login.jpeg) | ![Projects](docs/screenshots/projects.jpeg) |
 
-| Takvim | Aktivite geçmişi |
+| Calendar | Activity |
 |---|---|
 | ![Calendar](docs/screenshots/calendar.jpeg) | ![Activity](docs/screenshots/activity.jpeg) |
 
-| Üyeler | Ayarlar (dil + export/import) |
+| Members | Settings (language + export/import) |
 |---|---|
 | ![Members](docs/screenshots/members.jpeg) | ![Settings](docs/screenshots/settings.jpeg) |
 
@@ -78,126 +78,164 @@ Linear/Trello benzeri, **workspace bazlı proje yönetim uygulaması**. Kanban p
 
 ---
 
-## Teknoloji Yığını
+## Tech Stack
 
-| Katman | Teknolojiler |
+| Layer | Technologies |
 |---|---|
 | Backend | .NET 10 Web API (ASP.NET Core), EF Core 10 + SQLite, JWT Bearer auth |
 | Frontend | React 19, TypeScript, Vite, Ant Design 5, react-router-dom 7, @dnd-kit, i18next |
-| Test | xUnit + `WebApplicationFactory` (backend entegrasyon), Vitest + Testing Library (frontend) |
+| Tests | xUnit + `WebApplicationFactory` (backend integration), Vitest + Testing Library (frontend) |
 
-## Kaynak Tüketimi — Neden Lightweight?
+---
 
-TaskForge kasıtlı olarak **minimal kurulum ve düşük kaynak tüketimi** için tasarlandı (canlı ölçümler, demo verisiyle):
+## Installation
 
-| Kaynak | Ölçülen | Not |
-|---|---|---|
-| Backend RAM (~155 MB working set, ~70 MB gerçek özel bellek) | `TaskForge.Api.exe` | .NET 10 minimum yüzey; yüklenen EF Core + JWT + MCP kadardır, arka plan işçi/servis yok |
-| Veritabanı | **2 MB tek dosya** (`taskforge.db`) | SQLite gömmedir — ayrı DB sunucusu, servisi, portu yok; kurulum = `dotnet run` |
-| Frontend | 1,6 MB JS (gzip ~510 KB) | Statik derlenmiş bundle; runtime'da sunucu gerektirmez |
-| Bağımlılık | 3 NuGet paketi + React/antd | Harici cache/message-queue/container gerekmiyor |
+Two options — **Docker (recommended, no prerequisites)** or **local dev**.
 
-**Lightweight kararların özeti:**
-- **SQLite + EF Core**: PostgreSQL/SQL Server gibi ayrı veritabanı süreci yerine tek dosyalık gömme DB — RAM'de ayrı bir süreç değil, sadece dosya I/O. Demo/edge/küçük ekip dağıtımı için ideal; üretimde aynı provider ile PostgreSQL'e geçiş tek satır yapılandırma.
-- **Stateless backend**: Oturum/sunucu tarafı state yok (JWT), MCP uçları stateless JSON-RPC — ölçeklemek için stateful altyapı gerekmez, yatay ölçekleme kolaydır.
-- **El yazımı CSV parser**: Import için dahi harici kütüphane (CsvHelper vb.) eklenmedi — bağımlılık yüzeyi ve bundle boyutu küçük.
-- **Swagger UI lokal paketle** servis edilir: CDN/internet bağımlılığı yok, soğuk başlatmada ek istek yok.
-- **Tek proses**: API + MCP + OpenAPI + statik entegrasyon aynı süreçte; konteyner/sunucu başına tek process düşer.
+### Option A — Docker 🐳
 
-> Not: Çalışma anındaki ~155 MB working set .NET runtime'ın paylaşılan sayfalarını da içerir; uygulamanın gerçek özel belleği (private bytes) ~70 MB civarındadır ve boşta kalınca GC ile geri verir. Karşılaştırma: aynı işi yapan tipik bir PostgreSQL + .NET yığını yalnızca DB süreci için ~300-400 MB ek harcar.
+Prerequisite: Docker Desktop only.
 
-## Çalıştırma
+```bash
+git clone https://github.com/masterxolos/taskforge.git
+cd taskforge
+docker compose up --build -d
+```
 
-### Ön koşullar
-- .NET SDK 10 (bu depoda sistem geneline kurulmadı; yerel kopya aşağıdaki gibi PATH'e eklenir)
+Then open **http://localhost:5173** — the app, API, MCP endpoint and Swagger docs are all wired up:
+
+| Service | URL |
+|---|---|
+| Web UI | http://localhost:5173 |
+| REST API | http://localhost:5080/api |
+| Swagger UI | http://localhost:5080/docs |
+| MCP endpoint | http://localhost:5080/mcp |
+
+The SQLite database lives in a Docker volume (`taskforge-data`) and is seeded automatically on first start — it survives container restarts and rebuilds. To reset it: `docker compose down -v`.
+
+To stop: `docker compose down`.
+
+> The frontend container (nginx) proxies `/api`, `/mcp`, `/docs` and `/openapi` to the backend, so everything runs same-origin — no CORS configuration needed.
+
+### Option B — Local development
+
+Prerequisites:
+- .NET SDK 10
 - Node.js 20+ / npm
 
-> **Not:** Bu ortamda `dotnet` global PATH'te değil. PowerShell'de her oturumda:
+> **Note:** In the original build environment `dotnet` was not on the global PATH; a local SDK copy was used:
 > ```powershell
 > $env:Path = "C:\Users\Ozgur\AppData\Local\Temp\opencode\dotnet-sdk;$env:Path"
 > ```
 
-### 1) Backend (http://localhost:5080)
+**1) Backend (http://localhost:5080)**
 
 ```powershell
-$env:Path = "C:\Users\Ozgur\AppData\Local\Temp\opencode\dotnet-sdk;$env:Path"
 dotnet run --project backend/src/TaskForge.Api
 ```
 
-İlk çalıştırmada SQLite veritabanı (`backend/src/TaskForge.Api/taskforge.db`) oluşturulur ve demo verisi seed edilir. Temiz başlangıç için bu dosyayı silmeniz yeterli.
+On first run the SQLite database (`backend/src/TaskForge.Api/taskforge.db`) is created and demo data is seeded. Delete that file for a clean start.
 
-### 2) Frontend (http://localhost:5173)
+**2) Frontend (http://localhost:5173)**
 
 ```powershell
 cd frontend
-npm install   # ilk seferde
+npm install   # first time only
 npm run dev
 ```
 
-Vite, `/api` isteklerini `http://localhost:5080`'a proxy'ler.
+Vite proxies `/api` requests to `http://localhost:5080`.
 
-### Demo hesapları
+### Demo accounts
 
-| E-posta | Şifre | Rol (Acme Inc) |
+| Email | Password | Role (Acme Inc) |
 |---|---|---|
 | `demo@taskforge.dev` | `Demo1234!` | Admin |
 | `alice@taskforge.dev` | `Demo1234!` | Member |
 | `bob@taskforge.dev` | `Demo1234!` | Viewer |
 
-> **Güvenlik notu:** `appsettings.json` içindeki JWT anahtarı ve demo hesapları yalnızca geliştirme/demo amaçlıdır; gerçek dağıtımda değiştirilmelidir.
+> **Security note:** The JWT key in `appsettings.json` and the demo accounts are for development/demo purposes only — change them for any real deployment. The repository contains **no real secrets, API keys or credentials** (verified: no `.env` files, no tokens, demo passwords are PBKDF2-hashed at seed time).
 
-## Testler
+---
+
+## Resource Footprint — Why It's Lightweight
+
+TaskForge is deliberately built for a **minimal footprint** (measured live, with demo data):
+
+| Resource | Measured | Notes |
+|---|---|---|
+| Backend RAM | ~73 MB in-container (working set incl. shared runtime pages) | .NET 10 minimal surface: EF Core + JWT + MCP only, no background workers/services |
+| Database | **2 MB single file** (`taskforge.db`) | SQLite is embedded — no separate DB server, service or port; setup = one command |
+| Frontend | 1.6 MB JS bundle (~510 KB gzip), ~10 MB RAM in nginx | Static build; no server runtime needed |
+| Docker images | backend 405 MB (build-time SDK dropped), frontend 104 MB (nginx:alpine) | Multi-stage builds; final images carry runtime only |
+| Dependencies | 3 NuGet packages + React/antd | No external cache / message queue / container required |
+
+**Lightweight design decisions:**
+- **SQLite + EF Core**: a single-file embedded database instead of a separate DB process (a typical PostgreSQL setup alone consumes ~300-400 MB extra RAM); same provider code switches to PostgreSQL in production with one config line.
+- **Stateless backend**: no server-side session state (JWT); MCP endpoints are stateless JSON-RPC — horizontal scaling needs no stateful infrastructure.
+- **Hand-rolled RFC 4180 CSV parser**: even the import feature adds no external dependency (no CsvHelper etc.).
+- **Swagger UI served from a local package**: no CDN/internet dependency, no cold-start fetch.
+- **Single process**: REST API + MCP + OpenAPI + auth all run in one process — one container, minimal orchestration.
+
+> Note: .NET working-set numbers include shared runtime pages; the app's actual private memory is ~70 MB and is returned to the OS by GC when idle.
+
+---
+
+## Tests
 
 ```powershell
-# Backend entegrasyon testleri (126 test)
+# Backend integration tests (126 tests)
 dotnet test backend/tests/TaskForge.Api.Tests --nologo
 
-# Frontend birim/bileşen testleri (75 test)
+# Frontend unit/component tests (75 tests)
 cd frontend; npm run test
 ```
 
-Backend testleri her sınıf için izole geçici SQLite dosyası + `WebApplicationFactory` kullanır (`SeedOnStartup=false`).
+Backend tests use an isolated temporary SQLite file + `WebApplicationFactory` per test class (`SeedOnStartup=false`).
 
-## Yapı
+## Project Structure
 
 ```
-backend/
-├── TaskForge.slnx
-├── src/TaskForge.Api/        # Web API: Models, Data, Dtos, Services, Controllers, Middleware
-└── tests/TaskForge.Api.Tests # xUnit entegrasyon testleri
-frontend/
-└── src/
-    ├── api/       # axios client + endpoint sarmalayıcıları + tipler (+ importExport)
-    ├── context/   # AuthContext, WorkspaceContext, ThemeContext
-    ├── components/# AppLayout, KanbanBoard, TaskCard, TaskModal...
-    ├── i18n/      # i18next kurulumu + en/tr/es/de yerel dosyaları
-    ├── pages/     # Login, Register, Dashboard, Projects, Board, Calendar, Activity, Members, ApiMcp, Settings
-    └── utils/     # tarih/renk yardımcıları (+ testleri)
+├── docker-compose.yml        # backend + frontend (nginx) with a persistent DB volume
+├── Dockerfile                # backend: multi-stage .NET 10 SDK → aspnet runtime
+├── Dockerfile.frontend       # frontend: node build → nginx:alpine + API proxy
+├── backend/
+│   ├── TaskForge.slnx
+│   ├── src/TaskForge.Api/    # Web API: Models, Data, Dtos, Services, Controllers, Middleware
+│   └── tests/TaskForge.Api.Tests # xUnit integration tests
+└── frontend/
+    └── src/
+        ├── api/       # axios client + endpoint wrappers + types (+ importExport)
+        ├── context/   # AuthContext, WorkspaceContext, ThemeContext
+        ├── components/# AppLayout, KanbanBoard, TaskCard, TaskModal...
+        ├── i18n/      # i18next setup + en/tr/es/de locale files
+        ├── pages/     # Login, Register, Dashboard, Projects, Board, Calendar, Activity, Members, ApiMcp, Settings
+        └── utils/     # date/color helpers (+ tests)
 ```
 
 ## API & MCP
 
 ### REST API (OpenAPI / Swagger)
 
-- **Swagger UI:** http://localhost:5080/docs — tüm uçları etkileşimli deneyin.
-- **OpenAPI 3.0 şeması:** http://localhost:5080/openapi/v1.json
-- Tüm `/api/*` uçları JWT korumalıdır (`Authorization: Bearer <token>`).
+- **Swagger UI:** http://localhost:5080/docs — try every endpoint interactively.
+- **OpenAPI 3.0 schema:** http://localhost:5080/openapi/v1.json
+- All `/api/*` endpoints are JWT-protected (`Authorization: Bearer <token>`).
 
-### MCP sunucusu (Claude entegrasyonu)
+### MCP server (Claude integration)
 
-Backend, **MCP (Model Context Protocol)** sunucusu da barındırır: `POST http://localhost:5080/mcp`
-(Streamable HTTP transport, JSON-RPC 2.0, stateless; aynı JWT yetkilendirmesi geçerlidir).
+The backend also hosts an **MCP (Model Context Protocol)** server: `POST http://localhost:5080/mcp`
+(Streamable HTTP transport, JSON-RPC 2.0, stateless; same JWT authorization applies).
 
-Sunulan araçlar (8): `list_workspaces`, `list_projects`, `list_tasks`, `get_task`, `create_task`,
+Tools (8): `list_workspaces`, `list_projects`, `list_tasks`, `get_task`, `create_task`,
 `move_task`, `add_comment`, `dashboard_stats`.
 
-**Claude'a ekleme:**
+**Add to Claude:**
 
-1. Uygulamada **API & MCP** sayfasını açın (http://localhost:5173/api-mcp) — oturumunuzun token'ı ile hazır yapılandırma oradadır.
-2. Claude'u açın → Settings → Connectors → **Add custom connector**.
+1. Open the **API & MCP** page in the app (http://localhost:5173/api-mcp) — ready-to-use config with your session token is there.
+2. Open Claude → Settings → Connectors → **Add custom connector**.
 3. URL: `http://localhost:5080/mcp` · Auth: **Custom header** → `Authorization: Bearer <token>`.
 
-Claude Desktop / diğer istemciler için `claude_desktop_config.json` örneği (API & MCP sayfasından kopyalanabilir):
+Example `claude_desktop_config.json` for Claude Desktop / other clients (copyable from the API & MCP page):
 
 ```json
 {
@@ -210,7 +248,7 @@ Claude Desktop / diğer istemciler için `claude_desktop_config.json` örneği (
 }
 ```
 
-**OpenAI Codex'e ekleme:** `~/.codex/config.toml` dosyasına snippet'i ekleyin (API & MCP sayfasından kopyalanabilir) ve Codex'i yeniden başlatın:
+**Add to OpenAI Codex:** append the snippet to `~/.codex/config.toml` (copyable from the API & MCP page) and restart Codex:
 
 ```toml
 [mcp_servers.taskforge]
@@ -220,16 +258,16 @@ url = "http://localhost:5080/mcp"
 Authorization = "Bearer <JWT>"
 ```
 
-Alternatif: token'ı config'e gömmek yerine `bearer_token_env_var = "TASKFORGE_TOKEN"` kullanabilirsiniz. Doğrulama: `codex mcp list`.
+Alternative: use `bearer_token_env_var = "TASKFORGE_TOKEN"` instead of embedding the token. Verify with `codex mcp list`.
 
-## Dışa / İçe Aktarma ve Çoklu Dil (Ayarlar sayfası)
+## Export / Import & Multi-Language (Settings page)
 
-Uygulamada **Ayarlar** (`/settings`, sol menüde) üç bölüm içerir:
+The **Settings** page (`/settings`, in the left menu) has three sections:
 
-1. **Dil** — English / Türkçe / Español / Deutsch. İlk açılışta tarayıcı dili algılanır ve kaydedilir; sonra buradan değiştirilebilir (antd bileşen yerelleştirmesi ve tarih biçimleri de dile uyar).
-2. **Export** — Seçilen projenin görevleri CSV (düz tablo; alt görevler/bağımlılıklar/yorumlar hücre içinde) veya JSON (tam yapı) olarak indirilir. Uç: `GET /api/projects/{id}/export?format=csv|json`.
-3. **Import** — CSV dosyası yükleyin; kaynak otomatik algılanır (**Jira / Trello / Linear / Asana / Generic CSV**), kolon eşlemesi ve örnek satırlar önizlenir, sonra hedef projeye içe aktarılır. Durum/priorite/atanan/etiket alanları akıllı eşlenir; eşleşmeyen atananlar atlanmaz, raporlanır. Uçlar: `POST /api/import/preview`, `POST /api/import` (Admin/Member; max 500 satır).
+1. **Language** — English / Türkçe / Español / Deutsch. Browser language is detected and saved on first visit; change it here anytime (Ant Design component localization and date formats follow the language).
+2. **Export** — download the selected project's tasks as CSV (flat table; subtasks/dependencies/comments merged into cells) or JSON (full structure). Endpoint: `GET /api/projects/{id}/export?format=csv|json`.
+3. **Import** — upload a CSV file; the source is auto-detected (**Jira / Trello / Linear / Asana / Generic CSV**), column mapping and sample rows are previewed, then it is imported into the target project. Status/priority/assignee/tag fields are mapped intelligently; unmatched assignees are skipped and reported. Endpoints: `POST /api/import/preview`, `POST /api/import` (Admin/Member; max 500 rows).
 
-Örnek Jira CSV başlıkları yeterli: `Issue Key,Summary,Status,Priority,Assignee,Labels,Description`.
+Example Jira CSV headers are enough: `Issue Key,Summary,Status,Priority,Assignee,Labels,Description`.
 
-Ayrıntılı teslim raporu: [REPORT.md](REPORT.md) · Plan ve teknik kararlar: [PLAN.md](PLAN.md)
+Detailed delivery report: [REPORT.md](REPORT.md) · Plan & technical decisions: [PLAN.md](PLAN.md)
