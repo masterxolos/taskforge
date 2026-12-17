@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using TaskForge.Api.Models;
 
 namespace TaskForge.Api.Data;
@@ -159,5 +160,18 @@ public class AppDbContext : DbContext
                 .HasForeignKey(a => a.UserId)
                 .OnDelete(DeleteBehavior.Restrict);
         });
+
+        // SQLite tarihleri metin olarak saklar ve geri okurken DateTimeKind.Unspecified verir; JSON'da "Z"
+        // kaybolur ve istemci saati yerel saat sanar. Uygulama tüm tarihleri UTC yazar; okurken de UTC işaretlenir.
+        var utcConverter = new ValueConverter<DateTime, DateTime>(
+            v => v.Kind == DateTimeKind.Local ? v.ToUniversalTime() : DateTime.SpecifyKind(v, DateTimeKind.Utc),
+            v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
+
+        foreach (var entityType in b.Model.GetEntityTypes())
+        foreach (var property in entityType.GetProperties())
+        {
+            if (property.ClrType == typeof(DateTime) || property.ClrType == typeof(DateTime?))
+                property.SetValueConverter(utcConverter);
+        }
     }
 }
