@@ -18,6 +18,7 @@ COPY --from=build /app/publish .
 # SQLite veritabanı volume üzerine mount edilir (kalıcılık)
 ENV ASPNETCORE_URLS=http://+:5080 \
     ConnectionStrings__Default=Data\ Source=/data/taskforge.db \
+    Jwt__KeyFile=/data/jwt.key \
     DOTNET_EnableDiagnostics=0
 VOLUME ["/data"]
 EXPOSE 5080

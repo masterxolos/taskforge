@@ -115,6 +115,8 @@ The SQLite database lives in a Docker volume (`taskforge-data`) and is seeded au
 
 To stop: `docker compose down`.
 
+**JWT signing key:** the key in `appsettings.json` is a public development key and is only used in Development/Testing. In any other environment (including Docker) a random key is generated on first start and stored in `Jwt:KeyFile` (Docker: `/data/jwt.key`, on the same volume as the database). To use your own key instead, set the `Jwt__Key` environment variable (at least 32 characters).
+
 > The frontend container (nginx) proxies `/api`, `/mcp`, `/docs` and `/openapi` to the backend, so everything runs same-origin — no CORS configuration needed.
 
 ### Option B — Local development

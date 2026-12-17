@@ -24,8 +24,19 @@ builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlite(builder.Configuration.GetConnectionString("Default") ?? "Data Source=taskforge.db"));
 
 // ---------- JWT Authentication ----------
-var jwtKey = builder.Configuration["Jwt:Key"]
-    ?? throw new InvalidOperationException("Jwt:Key is not configured.");
+// appsettings.json'daki anahtar herkese açıktır: yalnızca Development/Testing'de kullanılır.
+// Üretimde anahtar verilmemişse (ya da bu açık anahtar verilmişse) rastgele bir anahtar üretilip
+// Jwt:KeyFile dosyasında saklanır (Docker'da /data/jwt.key → yeniden başlatmada oturumlar düşmez).
+var jwtKey = builder.Configuration["Jwt:Key"];
+var isDevLike = builder.Environment.IsDevelopment() || builder.Environment.IsEnvironment("Testing");
+if (string.IsNullOrWhiteSpace(jwtKey) || (!isDevLike && jwtKey == JwtKeyStore.ShippedDevKey))
+{
+    var keyFile = builder.Configuration["Jwt:KeyFile"]
+        ?? Path.Combine(builder.Environment.ContentRootPath, "jwt.key");
+    jwtKey = JwtKeyStore.LoadOrCreate(keyFile);
+    // TokenService anahtarı istek anında konfigürasyondan okur; aynı anahtarı görmesi gerekir.
+    builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?> { ["Jwt:Key"] = jwtKey });
+}
 var jwtIssuer = builder.Configuration["Jwt:Issuer"] ?? "TaskForge";
 var jwtAudience = builder.Configuration["Jwt:Audience"] ?? "TaskForge-Frontend";
 

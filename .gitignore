@@ -13,6 +13,9 @@ dist/
 *.db-shm
 *.db-wal
 
+# Üretimde otomatik üretilen JWT imza anahtarı
+jwt.key
+
 # Log / OS
 *.log
 .DS_Store

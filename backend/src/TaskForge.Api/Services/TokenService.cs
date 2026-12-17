@@ -26,7 +26,7 @@ public class JwtTokenService : ITokenService
             throw new InvalidOperationException("Jwt:Key must be at least 32 bytes.");
 
         var issuer = _configuration["Jwt:Issuer"] ?? "TaskForge";
-        var audience = _configuration["Jwt:Audience"] ?? "TaskForge";
+        var audience = _configuration["Jwt:Audience"] ?? "TaskForge-Frontend";
         var expirationHours = double.TryParse(_configuration["Jwt:ExpirationHours"], out var h) && h > 0 ? h : 12;
         var expiresAt = DateTime.UtcNow.AddHours(expirationHours);
 
