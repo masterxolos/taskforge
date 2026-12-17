@@ -163,4 +163,16 @@ public class DashboardActivityTests : ApiTestBase
         Assert.NotNull(stats);
         return stats!;
     }
+
+    [Fact]
+    public async Task ProjectCreated_Activity_HasTheProjectId()
+    {
+        var (token, wsId) = await SetupWorkspaceAsync();
+        var projectId = await CreateProjectAsync(token, wsId);
+
+        var response = await SendAsync(HttpMethod.Get, $"/api/workspaces/{wsId}/activity?page=1&pageSize=50", token);
+        var page = await response.Content.ReadFromJsonAsync<PagedResult<ActivityLogDto>>(Json);
+        var created = Assert.Single(page!.Items, a => a.Action.ToString() == "ProjectCreated");
+        Assert.Equal(projectId, created.ProjectId);
+    }
 }

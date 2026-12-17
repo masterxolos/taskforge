@@ -63,9 +63,13 @@ public class ProjectsController : ControllerBase
             CreatedAt = DateTime.UtcNow,
             UpdatedAt = DateTime.UtcNow,
         };
+        // Proje Id'si ancak kaydedildikten sonra oluşur; log ondan sonra yazılmalı (önceden ProjectId=0 kaydediliyordu).
+        await using var tx = await _db.Database.BeginTransactionAsync();
         _db.Projects.Add(project);
+        await _db.SaveChangesAsync();
         _activity.Log(request.WorkspaceId, ActivityAction.ProjectCreated, userId, projectId: project.Id, details: new { name = project.Name });
         await _db.SaveChangesAsync();
+        await tx.CommitAsync();
 
         return StatusCode(StatusCodes.Status201Created,
             new ProjectDto(project.Id, project.WorkspaceId, project.Name, project.Description, project.Color,
