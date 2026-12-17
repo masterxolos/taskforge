@@ -37,9 +37,11 @@ public class DashboardController : ControllerBase
 
         var totalTasks = await tasksQ.CountAsync();
         var doneTasks = await tasksQ.CountAsync(t => t.Status == WorkflowStatus.Done);
-        var overdueCount = await tasksQ.CountAsync(t => t.DueDate != null && t.DueDate < now && t.Status != WorkflowStatus.Done);
+        // Son tarih bir takvim günüdür (YYYY-MM-DDT00:00:00Z): son günü bugün olan görev gecikmiş sayılmaz.
+        var today = now.Date;
+        var overdueCount = await tasksQ.CountAsync(t => t.DueDate != null && t.DueDate < today && t.Status != WorkflowStatus.Done);
         var dueSoonCount = await tasksQ.CountAsync(t =>
-            t.DueDate != null && t.DueDate >= now && t.DueDate <= now.AddDays(7) && t.Status != WorkflowStatus.Done);
+            t.DueDate != null && t.DueDate >= today && t.DueDate < today.AddDays(8) && t.Status != WorkflowStatus.Done);
         var completedLast7Days = await tasksQ.CountAsync(t => t.Status == WorkflowStatus.Done && t.UpdatedAt >= now.AddDays(-7));
         var myOpenTaskCount = await tasksQ.CountAsync(t => t.AssigneeId == userId && t.Status != WorkflowStatus.Done);
 

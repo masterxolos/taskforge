@@ -18,7 +18,6 @@ import {
   message,
 } from 'antd';
 import { DeleteOutlined, PlusOutlined, SendOutlined } from '@ant-design/icons';
-import dayjs from 'dayjs';
 import type { Dayjs } from 'dayjs';
 import * as tagsApi from '../api/tags';
 import * as tasksApi from '../api/tasks';
@@ -36,7 +35,7 @@ import type {
 } from '../api/types';
 import { useAuth } from '../context/AuthContext';
 import { PRIORITIES, STATUSES, STATUS_META } from '../utils/labels';
-import { formatDueDate, fromNow, toApiDate } from '../utils/dates';
+import { formatDueDate, fromNow, parseDueDate, toApiDueDate } from '../utils/dates';
 
 interface TaskFormValues {
   title: string;
@@ -114,7 +113,7 @@ export default function TaskModal({
           status: detailData.status,
           priority: detailData.priority,
           assigneeId: detailData.assigneeId ?? undefined,
-          dueDate: detailData.dueDate ? dayjs(detailData.dueDate) : null,
+          dueDate: detailData.dueDate ? parseDueDate(detailData.dueDate) : null,
           tagLabels: detailData.tags.map((t) => t.name),
         });
       })
@@ -186,7 +185,7 @@ export default function TaskModal({
           status: values.status,
           priority: values.priority,
           assigneeId: values.assigneeId ?? null,
-          dueDate: toApiDate(values.dueDate),
+          dueDate: toApiDueDate(values.dueDate),
           tagIds,
         });
         message.success(t('taskModal.updated'));
@@ -202,7 +201,7 @@ export default function TaskModal({
           status: values.status,
           priority: values.priority,
           assigneeId: values.assigneeId ?? null,
-          dueDate: toApiDate(values.dueDate),
+          dueDate: toApiDueDate(values.dueDate),
           tagIds,
         });
         message.success(t('taskModal.created'));

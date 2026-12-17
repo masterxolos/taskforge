@@ -70,6 +70,25 @@ public class DashboardActivityTests : ApiTestBase
     }
 
     [Fact]
+    public async Task Stats_TaskDueToday_IsDueSoon_NotOverdue()
+    {
+        var (token, wsId) = await SetupWorkspaceAsync();
+        var projectId = await CreateProjectAsync(token, wsId);
+
+        // Son tarih takvim günü olarak saklanır: bugünün gece yarısı (UTC)
+        await CreateTaskAsync(token, projectId, new Dictionary<string, object?>
+        {
+            ["status"] = "Todo",
+            ["dueDate"] = DateTime.UtcNow.Date.ToString("yyyy-MM-dd") + "T00:00:00Z",
+        });
+
+        var stats = await GetStatsAsync(token, wsId);
+
+        Assert.Equal(0, stats.OverdueCount);
+        Assert.Equal(1, stats.DueSoonCount);
+    }
+
+    [Fact]
     public async Task Stats_ForNonMemberWorkspace_Returns404()
     {
         var (ownerToken, wsId) = await SetupWorkspaceAsync();

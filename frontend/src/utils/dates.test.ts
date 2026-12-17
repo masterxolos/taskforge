@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import dayjs from 'dayjs';
-import { formatDueDate, isDueToday, isOverdue, toApiDate } from './dates';
+import { formatDueDate, isDueToday, isOverdue, parseDueDate, toApiDate, toApiDueDate } from './dates';
 
 const NOW = new Date('2026-12-16T12:00:00Z');
 
@@ -57,5 +57,25 @@ describe('toApiDate', () => {
   it('serializes a Dayjs value without milliseconds', () => {
     const value = dayjs('2026-12-24T10:30:00.500Z');
     expect(toApiDate(value)).toBe('2026-12-24T10:30:00Z');
+  });
+});
+describe('due dates as calendar days', () => {
+  it('reads a midnight-UTC due date as that calendar day in any time zone', () => {
+    expect(parseDueDate('2026-12-24T00:00:00Z').format('YYYY-MM-DD')).toBe('2026-12-24');
+  });
+
+  it('serializes a picked day as midnight UTC of that day', () => {
+    expect(toApiDueDate(dayjs('2026-12-24T23:30:00'))).toBe('2026-12-24T00:00:00Z');
+    expect(toApiDueDate(null)).toBeNull();
+  });
+
+  it('round-trips a picked day unchanged', () => {
+    const picked = dayjs('2026-01-05T00:00:00');
+    expect(parseDueDate(toApiDueDate(picked)!).format('YYYY-MM-DD')).toBe('2026-01-05');
+  });
+
+  it('does not treat a task due today as overdue', () => {
+    expect(isOverdue('2026-12-16T00:00:00Z', NOW)).toBe(false);
+    expect(isDueToday('2026-12-16T00:00:00Z', NOW)).toBe(true);
   });
 });

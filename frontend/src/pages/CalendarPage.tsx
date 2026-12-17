@@ -10,6 +10,7 @@ import type { TaskListDto } from '../api/types';
 import { useWorkspaces } from '../context/WorkspaceContext';
 import { useWorkspaceData } from '../hooks/useWorkspaceData';
 import { PRIORITY_HEX } from '../utils/labels';
+import { parseDueDate } from '../utils/dates';
 import TaskModal from '../components/TaskModal';
 
 /** Tasks keyed by "YYYY-MM-DD" for the visible month range. */
@@ -49,7 +50,7 @@ export default function CalendarPage() {
         for (const tasks of results) {
           for (const task of tasks) {
             if (!task.dueDate) continue;
-            const due = dayjs(task.dueDate);
+            const due = parseDueDate(task.dueDate);
             if (!due.isValid() || due.isBefore(start.startOf('day')) || due.isAfter(end.endOf('day'))) continue;
             const key = due.format('YYYY-MM-DD');
             const list = byDay.get(key) ?? [];

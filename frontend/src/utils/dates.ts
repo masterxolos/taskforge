@@ -1,7 +1,24 @@
-import dayjs from 'dayjs';
+import dayjs, { type Dayjs } from 'dayjs';
 import relativeTime from 'dayjs/plugin/relativeTime';
 
 dayjs.extend(relativeTime);
+
+const MIDNIGHT_UTC = /T00:00:00(\.0+)?Z?$/;
+
+/**
+ * A due date is a calendar day, not an instant. New values are stored as YYYY-MM-DDT00:00:00Z and are
+ * read as that day regardless of the viewer's time zone. Older values that carry a time of day are
+ * converted to local time first, then truncated to the day.
+ */
+export function parseDueDate(value: string): Dayjs {
+  return MIDNIGHT_UTC.test(value) ? dayjs(value.slice(0, 10)) : dayjs(value).startOf('day');
+}
+
+/** Serializes a picked calendar day for the API as YYYY-MM-DDT00:00:00Z, or null. */
+export function toApiDueDate(value: Dayjs | null | undefined): string | null {
+  if (!value) return null;
+  return `${value.format('YYYY-MM-DD')}T00:00:00Z`;
+}
 
 /**
  * A task is overdue when its due date (date part) is strictly before today.
@@ -9,7 +26,7 @@ dayjs.extend(relativeTime);
  */
 export function isOverdue(dueDate: string | null | undefined, now?: Date): boolean {
   if (!dueDate) return false;
-  const due = dayjs(dueDate);
+  const due = parseDueDate(dueDate);
   if (!due.isValid()) return false;
   const reference = now ? dayjs(now) : dayjs();
   return due.startOf('day').isBefore(reference.startOf('day'));
@@ -18,7 +35,7 @@ export function isOverdue(dueDate: string | null | undefined, now?: Date): boole
 /** True when the due date falls on today's calendar day. */
 export function isDueToday(dueDate: string | null | undefined, now?: Date): boolean {
   if (!dueDate) return false;
-  const due = dayjs(dueDate);
+  const due = parseDueDate(dueDate);
   if (!due.isValid()) return false;
   const reference = now ? dayjs(now) : dayjs();
   return due.startOf('day').isSame(reference.startOf('day'));
@@ -27,7 +44,7 @@ export function isDueToday(dueDate: string | null | undefined, now?: Date): bool
 /** Formats a due date for compact display, e.g. "Dec 24, 2026". Empty string when nullish. */
 export function formatDueDate(dueDate: string | null | undefined): string {
   if (!dueDate) return '';
-  const d = dayjs(dueDate);
+  const d = parseDueDate(dueDate);
   return d.isValid() ? d.format('MMM D, YYYY') : '';
 }
 

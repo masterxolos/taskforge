@@ -454,9 +454,9 @@ public static class McpEndpoint
         {
             workspaceId,
             totalTasks = projectIds.Count == 0 ? 0 : await db.Tasks.CountAsync(t => projectIds.Contains(t.ProjectId)),
-            overdue = await db.Tasks.CountAsync(t => projectIds.Contains(t.ProjectId) && t.DueDate < now && t.Status != WorkflowStatus.Done),
+            overdue = await db.Tasks.CountAsync(t => projectIds.Contains(t.ProjectId) && t.DueDate < now.Date && t.Status != WorkflowStatus.Done),
             dueSoon7Days = await db.Tasks.CountAsync(t => projectIds.Contains(t.ProjectId)
-                && t.DueDate >= now && t.DueDate <= now.AddDays(7) && t.Status != WorkflowStatus.Done),
+                && t.DueDate >= now.Date && t.DueDate < now.Date.AddDays(8) && t.Status != WorkflowStatus.Done),
             byStatus,
             byPriority,
         });

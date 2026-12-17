@@ -96,23 +96,23 @@ public static class DbSeeder
         // --- Görevler: Website Redesign ---
         var t1 = NewTask("Collect customer feedback", WorkflowStatus.Backlog, 0, TaskPriority.Low, webRedesign.Id, demo.Id, now.AddDays(-24));
         var t2 = NewTask("Competitor analysis", WorkflowStatus.Backlog, 1, TaskPriority.Medium, webRedesign.Id, alice.Id, now.AddDays(-23));
-        var t3 = NewTask("Design new landing page", WorkflowStatus.Todo, 0, TaskPriority.High, webRedesign.Id, demo.Id, now.AddDays(-22), assigneeId: alice.Id, dueDate: now.AddDays(5));
+        var t3 = NewTask("Design new landing page", WorkflowStatus.Todo, 0, TaskPriority.High, webRedesign.Id, demo.Id, now.AddDays(-22), assigneeId: alice.Id, dueDate: now.Date.AddDays(5));
         var t4 = NewTask("Update brand guidelines", WorkflowStatus.Todo, 1, TaskPriority.Medium, webRedesign.Id, demo.Id, now.AddDays(-21));
-        var t5 = NewTask("Implement responsive navigation", WorkflowStatus.InProgress, 0, TaskPriority.Urgent, webRedesign.Id, demo.Id, now.AddDays(-15), assigneeId: demo.Id, dueDate: now.AddDays(2));
-        var t6 = NewTask("Fix mobile menu overlap", WorkflowStatus.InProgress, 1, TaskPriority.High, webRedesign.Id, alice.Id, now.AddDays(-8), assigneeId: alice.Id, dueDate: now.AddDays(-1));
+        var t5 = NewTask("Implement responsive navigation", WorkflowStatus.InProgress, 0, TaskPriority.Urgent, webRedesign.Id, demo.Id, now.AddDays(-15), assigneeId: demo.Id, dueDate: now.Date.AddDays(2));
+        var t6 = NewTask("Fix mobile menu overlap", WorkflowStatus.InProgress, 1, TaskPriority.High, webRedesign.Id, alice.Id, now.AddDays(-8), assigneeId: alice.Id, dueDate: now.Date.AddDays(-1));
         var t7 = NewTask("Set up CI/CD pipeline", WorkflowStatus.Done, 0, TaskPriority.Medium, webRedesign.Id, demo.Id, now.AddDays(-24));
-        var t8 = NewTask("Audit existing pages", WorkflowStatus.Done, 1, TaskPriority.Low, webRedesign.Id, alice.Id, now.AddDays(-23), dueDate: now.AddDays(-3));
+        var t8 = NewTask("Audit existing pages", WorkflowStatus.Done, 1, TaskPriority.Low, webRedesign.Id, alice.Id, now.AddDays(-23), dueDate: now.Date.AddDays(-3));
 
         // --- Görevler: Mobile App ---
-        var t9 = NewTask("Create app wireframes", WorkflowStatus.Todo, 0, TaskPriority.High, mobileApp.Id, demo.Id, now.AddDays(-18), assigneeId: alice.Id, dueDate: now.AddDays(7));
+        var t9 = NewTask("Create app wireframes", WorkflowStatus.Todo, 0, TaskPriority.High, mobileApp.Id, demo.Id, now.AddDays(-18), assigneeId: alice.Id, dueDate: now.Date.AddDays(7));
         var t10 = NewTask("Set up React Native project", WorkflowStatus.Todo, 1, TaskPriority.Medium, mobileApp.Id, demo.Id, now.AddDays(-17));
-        var t11 = NewTask("Implement login screen", WorkflowStatus.InProgress, 0, TaskPriority.Urgent, mobileApp.Id, demo.Id, now.AddDays(-6), assigneeId: demo.Id, dueDate: now.AddDays(3));
+        var t11 = NewTask("Implement login screen", WorkflowStatus.InProgress, 0, TaskPriority.Urgent, mobileApp.Id, demo.Id, now.AddDays(-6), assigneeId: demo.Id, dueDate: now.Date.AddDays(3));
         var t12 = NewTask("Push notifications", WorkflowStatus.Backlog, 0, TaskPriority.Low, mobileApp.Id, alice.Id, now.AddDays(-5));
         var t13 = NewTask("Define app architecture", WorkflowStatus.Done, 0, TaskPriority.High, mobileApp.Id, demo.Id, now.AddDays(-19));
 
         // --- Görevler: Marketing Site ---
         var t14 = NewTask("Write blog posts", WorkflowStatus.Todo, 0, TaskPriority.Medium, marketingSite.Id, alice.Id, now.AddDays(-9));
-        var t15 = NewTask("SEO audit", WorkflowStatus.Todo, 1, TaskPriority.High, marketingSite.Id, demo.Id, now.AddDays(-8), dueDate: now.AddDays(10));
+        var t15 = NewTask("SEO audit", WorkflowStatus.Todo, 1, TaskPriority.High, marketingSite.Id, demo.Id, now.AddDays(-8), dueDate: now.Date.AddDays(10));
         var t16 = NewTask("Social media calendar", WorkflowStatus.Backlog, 0, TaskPriority.Low, marketingSite.Id, alice.Id, now.AddDays(-7));
 
         // --- Görevler: Home Lab (Side Projects) ---
