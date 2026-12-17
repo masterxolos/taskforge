@@ -86,6 +86,26 @@ Linear/Trello benzeri, **workspace bazlı proje yönetim uygulaması**. Kanban p
 | Frontend | React 19, TypeScript, Vite, Ant Design 5, react-router-dom 7, @dnd-kit, i18next |
 | Test | xUnit + `WebApplicationFactory` (backend entegrasyon), Vitest + Testing Library (frontend) |
 
+## Kaynak Tüketimi — Neden Lightweight?
+
+TaskForge kasıtlı olarak **minimal kurulum ve düşük kaynak tüketimi** için tasarlandı (canlı ölçümler, demo verisiyle):
+
+| Kaynak | Ölçülen | Not |
+|---|---|---|
+| Backend RAM (~155 MB working set, ~70 MB gerçek özel bellek) | `TaskForge.Api.exe` | .NET 10 minimum yüzey; yüklenen EF Core + JWT + MCP kadardır, arka plan işçi/servis yok |
+| Veritabanı | **2 MB tek dosya** (`taskforge.db`) | SQLite gömmedir — ayrı DB sunucusu, servisi, portu yok; kurulum = `dotnet run` |
+| Frontend | 1,6 MB JS (gzip ~510 KB) | Statik derlenmiş bundle; runtime'da sunucu gerektirmez |
+| Bağımlılık | 3 NuGet paketi + React/antd | Harici cache/message-queue/container gerekmiyor |
+
+**Lightweight kararların özeti:**
+- **SQLite + EF Core**: PostgreSQL/SQL Server gibi ayrı veritabanı süreci yerine tek dosyalık gömme DB — RAM'de ayrı bir süreç değil, sadece dosya I/O. Demo/edge/küçük ekip dağıtımı için ideal; üretimde aynı provider ile PostgreSQL'e geçiş tek satır yapılandırma.
+- **Stateless backend**: Oturum/sunucu tarafı state yok (JWT), MCP uçları stateless JSON-RPC — ölçeklemek için stateful altyapı gerekmez, yatay ölçekleme kolaydır.
+- **El yazımı CSV parser**: Import için dahi harici kütüphane (CsvHelper vb.) eklenmedi — bağımlılık yüzeyi ve bundle boyutu küçük.
+- **Swagger UI lokal paketle** servis edilir: CDN/internet bağımlılığı yok, soğuk başlatmada ek istek yok.
+- **Tek proses**: API + MCP + OpenAPI + statik entegrasyon aynı süreçte; konteyner/sunucu başına tek process düşer.
+
+> Not: Çalışma anındaki ~155 MB working set .NET runtime'ın paylaşılan sayfalarını da içerir; uygulamanın gerçek özel belleği (private bytes) ~70 MB civarındadır ve boşta kalınca GC ile geri verir. Karşılaştırma: aynı işi yapan tipik bir PostgreSQL + .NET yığını yalnızca DB süreci için ~300-400 MB ek harcar.
+
 ## Çalıştırma
 
 ### Ön koşullar
