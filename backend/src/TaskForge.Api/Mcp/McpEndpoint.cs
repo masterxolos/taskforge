@@ -53,11 +53,20 @@ public static class McpEndpoint
             foreach (var item in batch)
             {
                 if (item is null) continue;
+                // Nesne olmayan öğe 500 yerine JSON-RPC "Invalid Request" almalı.
+                if (item is not JsonObject)
+                {
+                    responses.Add(ErrorNode(null, -32600, "Invalid Request"));
+                    continue;
+                }
                 var response = await HandleSingleAsync(item, http, ct);
                 if (response is not null) responses.Add(response);
             }
             return responses.Count == 0 ? Results.Accepted() : Results.Json(responses, JsonOptions);
         }
+
+        if (body is not JsonObject)
+            return Error(null, -32600, "Invalid Request");
 
         var single = await HandleSingleAsync(body, http, ct);
         return single is null ? Results.Accepted() : Results.Json(single, JsonOptions);
@@ -162,6 +171,11 @@ public static class McpEndpoint
 
     private static async Task<JsonNode> ToolCallAsync(JsonNode? parameters, HttpContext http, CancellationToken ct)
     {
+        if (parameters is not JsonObject)
+            throw new McpMethodException(-32602, "Invalid params: 'params' must be an object");
+        if (parameters["arguments"] is { } rawArgs && rawArgs is not JsonObject)
+            throw new McpMethodException(-32602, "Invalid params: 'arguments' must be an object");
+
         var name = parameters?["name"] is JsonValue nv && nv.TryGetValue<string>(out var n) ? n : null;
         if (string.IsNullOrEmpty(name))
             throw new McpMethodException(-32602, "Invalid params: missing tool name");
@@ -356,6 +370,9 @@ public static class McpEndpoint
 
         var title = GetString(args, "title");
         if (string.IsNullOrEmpty(title)) throw new BadRequestException("Title is required.");
+        var description = GetString(args, "description");
+        EnsureMaxLength(title, MaxTitleLength, "title");
+        EnsureMaxLength(description, MaxDescriptionLength, "description");
 
         var priority = TaskPriority.Medium;
         if (args["priority"] is JsonValue pv)
@@ -371,7 +388,7 @@ public static class McpEndpoint
         {
             ProjectId = projectId,
             Title = title,
-            Description = GetString(args, "description"),
+            Description = description,
             Status = WorkflowStatus.Todo,
             Priority = priority,
             OrderIndex = orderIndex,
@@ -426,6 +443,7 @@ public static class McpEndpoint
 
         var content = GetString(args, "content");
         if (string.IsNullOrEmpty(content)) throw new BadRequestException("Content is required.");
+        EnsureMaxLength(content, MaxCommentLength, "content");
 
         var comment = new Comment { TaskItemId = taskId, AuthorId = userId, Content = content, CreatedAt = DateTime.UtcNow };
         db.Comments.Add(comment);
@@ -484,6 +502,17 @@ public static class McpEndpoint
     /// <summary>Başlık/açıklama/içerik gibi metin argümanları; yanlış tip → null (çağıran karar verir).</summary>
     private static string? GetString(JsonObject args, string key) =>
         args[key] is JsonValue v && v.TryGetValue<string>(out var s) ? s.Trim() : null;
+
+    // REST DTO'larındaki sınırlarla aynı.
+    private const int MaxTitleLength = 300;
+    private const int MaxDescriptionLength = 5000;
+    private const int MaxCommentLength = 2000;
+
+    private static void EnsureMaxLength(string? value, int max, string key)
+    {
+        if (value is not null && value.Length > max)
+            throw new McpMethodException(-32602, $"Invalid params: '{key}' must be at most {max} characters");
+    }
 
     /// <summary>tools/call içindeki yöntem hataları (bilinmeyen araç vb.) için.</summary>
     private sealed class McpMethodException(int code, string message) : Exception(message)

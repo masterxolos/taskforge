@@ -42,11 +42,13 @@ public class AddMemberRequest
     public string Email { get; set; } = string.Empty;
 
     [Required]
+    [EnumDataType(typeof(WorkspaceRole))]
     public WorkspaceRole Role { get; set; } = WorkspaceRole.Member;
 }
 
 public class UpdateMemberRequest
 {
     [Required]
+    [EnumDataType(typeof(WorkspaceRole))]
     public WorkspaceRole Role { get; set; } = WorkspaceRole.Member;
 }

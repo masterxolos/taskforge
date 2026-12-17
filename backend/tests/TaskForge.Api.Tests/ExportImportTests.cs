@@ -406,4 +406,23 @@ public class ExportImportTests : ApiTestBase
         var log = await activity.Content.ReadFromJsonAsync<PagedResult<ActivityLogDto>>(Json);
         Assert.Contains(log!.Items, a => a.Action.ToString() == "TaskImported" && a.ProjectId == project);
     }
+
+    [Fact]
+    public async Task ExportCsv_FormulaLikeTitle_IsNeutralized()
+    {
+        var (token, _) = await RegisterAsync("export-formula@taskforge.dev");
+        var ws = await CreateWorkspaceAsync(token);
+        var project = await CreateProjectAsync(token, ws);
+        await CreateTaskAsync(token, project, new Dictionary<string, object?>
+        {
+            ["title"] = "=HYPERLINK(\"http://example.invalid\",\"x\")",
+        });
+
+        var response = await SendAsync(HttpMethod.Get, $"/api/projects/{project}/export?format=csv", token);
+        var csv = await response.Content.ReadAsStringAsync();
+
+        Assert.Contains("'=HYPERLINK", csv);
+        Assert.DoesNotContain(",=HYPERLINK", csv);
+        Assert.DoesNotContain(",\"=HYPERLINK", csv);
+    }
 }

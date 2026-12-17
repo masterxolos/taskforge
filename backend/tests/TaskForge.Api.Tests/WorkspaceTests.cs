@@ -251,4 +251,21 @@ public class WorkspaceTests : ApiTestBase
             new { title = "Renamed after member left", assigneeId = (int?)null });
         Assert.Equal(HttpStatusCode.OK, update.StatusCode);
     }
+
+    [Fact]
+    public async Task AddMember_And_ChangeRole_WithUndefinedRoleNumber_Returns400()
+    {
+        var (adminToken, _) = await RegisterAsync("role-undef-admin@taskforge.dev");
+        var wsId = await CreateWorkspaceAsync(adminToken);
+        var (_, targetId) = await RegisterAsync("role-undef-target@taskforge.dev");
+
+        var add = await SendAsync(HttpMethod.Post, $"/api/workspaces/{wsId}/members", adminToken,
+            new { email = "role-undef-target@taskforge.dev", role = 99 });
+        Assert.Equal(HttpStatusCode.BadRequest, add.StatusCode);
+
+        await AddMemberAsync(adminToken, wsId, "role-undef-target@taskforge.dev", "Member");
+        var change = await SendAsync(HttpMethod.Put, $"/api/workspaces/{wsId}/members/{targetId}", adminToken,
+            new { role = 99 });
+        Assert.Equal(HttpStatusCode.BadRequest, change.StatusCode);
+    }
 }

@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using TaskForge.Api.Auth;
 using TaskForge.Api.Data;
@@ -27,6 +28,7 @@ public class AuthController : ControllerBase
 
     /// <summary>Yeni kullanıcı kaydeder ve JWT döner.</summary>
     [HttpPost("register")]
+    [EnableRateLimiting("auth")]
     public async Task<ActionResult<AuthResponse>> Register(RegisterRequest request)
     {
         var email = request.Email.Trim().ToLowerInvariant();
@@ -49,6 +51,7 @@ public class AuthController : ControllerBase
 
     /// <summary>Email + parola ile giriş; başarılıysa JWT döner.</summary>
     [HttpPost("login")]
+    [EnableRateLimiting("auth")]
     public async Task<ActionResult<AuthResponse>> Login(LoginRequest request)
     {
         var email = request.Email.Trim().ToLowerInvariant();

@@ -1,4 +1,6 @@
 using System.Text.Json.Serialization;
+using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
@@ -73,11 +75,33 @@ builder.Services.AddScoped<ITaskOperationsService, TaskOperationsService>();
 builder.Services.AddScoped<ITagService, TagService>();
 builder.Services.AddScoped<IImportService, ImportService>();
 
+// ---------- Giriş/kayıt deneme sınırı (parola tahmini ve toplu kayda karşı) ----------
+// IP başına sabit pencere: varsayılan dakikada 10 istek; aşılırsa 429. Limit istek anında okunur
+// (RateLimiting:AuthPermitLimit), böylece test altyapısının sonradan verdiği ayar da geçerli olur.
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy("auth", httpContext =>
+    {
+        var config = httpContext.RequestServices.GetRequiredService<IConfiguration>();
+        var permitLimit = config.GetValue("RateLimiting:AuthPermitLimit", 10);
+        return RateLimitPartition.GetFixedWindowLimiter(
+            httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = permitLimit,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0,
+            });
+    });
+});
+
 var app = builder.Build();
 
 // ---------- Pipeline ----------
 app.UseMiddleware<ExceptionHandlingMiddleware>();
 app.UseCors("frontend");
+app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();

@@ -25,6 +25,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             {
                 ["ConnectionStrings:Default"] = $"Data Source={_dbPath}",
                 ["SeedOnStartup"] = "false",
+                // Testler aynı "IP"den çok sayıda kayıt/giriş yapar; deneme sınırı testleri etkilemesin.
+                ["RateLimiting:AuthPermitLimit"] = "100000",
             });
         });
     }

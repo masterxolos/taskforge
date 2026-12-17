@@ -163,4 +163,64 @@ public sealed class McpTests : ApiTestBase
 
         Assert.Equal(-32600, result["error"]!["code"]!.GetValue<int>());
     }
+
+    [Fact]
+    public async Task Batch_WithNonObjectItem_ReturnsInvalidRequest_Not500()
+    {
+        var (token, _) = await RegisterAsync("mcp-batch-bad@taskforge.dev");
+        var response = await SendAsync(HttpMethod.Post, "/mcp", token,
+            new object[] { 1, new { jsonrpc = "2.0", id = 7, method = "ping" } });
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var list = JsonNode.Parse(await response.Content.ReadAsStringAsync())!.AsArray();
+        Assert.Equal(2, list.Count);
+        Assert.Equal(-32600, list[0]!["error"]!["code"]!.GetValue<int>());
+        Assert.NotNull(list[1]!["result"]);
+    }
+
+    [Fact]
+    public async Task ToolsCall_WithNonObjectParams_ReturnsInvalidParams()
+    {
+        var (token, _) = await RegisterAsync("mcp-params-bad@taskforge.dev");
+        var result = await RpcAsync(token, new { jsonrpc = "2.0", id = 1, method = "tools/call", @params = new[] { 1, 2 } });
+
+        Assert.Equal(-32602, result["error"]!["code"]!.GetValue<int>());
+    }
+
+    [Fact]
+    public async Task CreateTask_TooLongTitle_And_AddComment_TooLongContent_ReturnInvalidParams()
+    {
+        var (token, _) = await RegisterAsync("mcp-length@taskforge.dev");
+        var ws = await CreateWorkspaceAsync(token);
+        var projectId = await CreateProjectAsync(token, ws);
+
+        var longTitle = await RpcAsync(token, new
+        {
+            jsonrpc = "2.0", id = 1, method = "tools/call",
+            @params = new { name = "create_task", arguments = new { projectId, title = new string('a', 301) } },
+        });
+        Assert.Equal(-32602, longTitle["error"]!["code"]!.GetValue<int>());
+
+        var longDescription = await RpcAsync(token, new
+        {
+            jsonrpc = "2.0", id = 2, method = "tools/call",
+            @params = new { name = "create_task", arguments = new { projectId, title = "ok", description = new string('d', 5001) } },
+        });
+        Assert.Equal(-32602, longDescription["error"]!["code"]!.GetValue<int>());
+
+        var task = await CreateTaskAsync(token, projectId);
+        var longComment = await RpcAsync(token, new
+        {
+            jsonrpc = "2.0", id = 3, method = "tools/call",
+            @params = new { name = "add_comment", arguments = new { taskId = task.Id, content = new string('c', 2001) } },
+        });
+        Assert.Equal(-32602, longComment["error"]!["code"]!.GetValue<int>());
+
+        var okComment = await RpcAsync(token, new
+        {
+            jsonrpc = "2.0", id = 4, method = "tools/call",
+            @params = new { name = "add_comment", arguments = new { taskId = task.Id, content = new string('c', 2000) } },
+        });
+        Assert.False(okComment["result"]!["isError"]!.GetValue<bool>());
+    }
 }

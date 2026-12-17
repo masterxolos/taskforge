@@ -53,7 +53,8 @@ public class ExceptionHandlingMiddleware
         {
             Status = status,
             Title = title,
-            Detail = ex.Message,
+            // Beklenmeyen hatalarda iç hata mesajı (SQL, dosya yolu vb.) istemciye gönderilmez; log'a yazılır.
+            Detail = status == StatusCodes.Status500InternalServerError ? "An unexpected error occurred." : ex.Message,
             Instance = context.Request.Path,
         };
 

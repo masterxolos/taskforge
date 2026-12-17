@@ -106,7 +106,16 @@ public static class CsvParser
         return value;
     }
 
-    /// <summary>Bir satırı CSV metnine çevirir.</summary>
+    /// <summary>
+    /// Dışa aktarılan hücre =, +, -, @, sekme ya da satır başı ile başlıyorsa Excel/Sheets onu formül olarak
+    /// çalıştırabilir (CSV formula injection). Başına ' eklenerek düz metin olarak açılması sağlanır.
+    /// </summary>
+    public static string? GuardFormula(string? value) =>
+        !string.IsNullOrEmpty(value) && value[0] is '=' or '+' or '-' or '@' or '\t' or '\r'
+            ? "'" + value
+            : value;
+
+    /// <summary>Bir satırı dışa aktarım için CSV metnine çevirir (formül enjeksiyonuna karşı korumalı).</summary>
     public static string FormatRow(IEnumerable<string?> fields) =>
-        string.Join(',', fields.Select(Escape));
+        string.Join(',', fields.Select(f => Escape(GuardFormula(f))));
 }
