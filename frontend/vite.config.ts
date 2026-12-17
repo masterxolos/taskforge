@@ -7,7 +7,8 @@ export default defineConfig({
   server: {
     port: 5173,
     proxy: {
-      '/api': {
+      // '/api/' (son sınırlı) — aksi halde /api-mcp gibi frontend rotaları da proxy'ye takılır.
+      '/api/': {
         target: 'http://localhost:5080',
         changeOrigin: true,
       },
