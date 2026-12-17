@@ -33,6 +33,8 @@ export interface UserDto {
   id: number;
   email: string;
   displayName: string;
+  /** Profil fotoğrafı — base64 data URL (data:image/...); null/yok → foto yok. */
+  avatar?: string | null;
 }
 
 export interface AuthResponse {
@@ -136,6 +138,12 @@ export interface CreateTagRequest {
 export interface UpdateTagRequest {
   name: string;
   color?: string | null;
+}
+
+/** Etiket adlarını çözer: var olanları döner, olmayanları oluşturur (idempotent). */
+export interface ResolveTagsRequest {
+  workspaceId: number;
+  names: string[];
 }
 
 export interface SubtaskDto {

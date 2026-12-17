@@ -23,6 +23,7 @@ import {
   HistoryOutlined,
   LogoutOutlined,
   MoonOutlined,
+  PictureOutlined,
   PlusOutlined,
   ProjectOutlined,
   SunOutlined,
@@ -30,6 +31,7 @@ import {
   TeamOutlined,
   UserOutlined,
 } from '@ant-design/icons';
+import ProfilePictureModal from './ProfilePictureModal';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { useWorkspaces } from '../context/WorkspaceContext';
@@ -51,13 +53,14 @@ const MENU_ITEMS = [
 export default function AppLayout() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { user, logout } = useAuth();
+  const { user, logout, updateUser } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const { workspaces, selectedId, selectWorkspace, loading, error, refresh, createWorkspace } = useWorkspaces();
 
   const [collapsed, setCollapsed] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
   const [creating, setCreating] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
   const [form] = Form.useForm<{ name: string; description?: string }>();
 
   const selectedKey =
@@ -79,6 +82,13 @@ export default function AppLayout() {
   };
 
   const userMenuItems = [
+    {
+      key: 'picture',
+      icon: <PictureOutlined />,
+      label: user?.avatar ? 'Change / remove profile picture' : 'Add profile picture',
+      onClick: () => setProfileOpen(true),
+    },
+    { type: 'divider' as const },
     {
       key: 'logout',
       icon: <LogoutOutlined />,
@@ -174,6 +184,16 @@ export default function AppLayout() {
               onChange={(value: number) => selectWorkspace(value)}
               options={workspaces.map((w) => ({ value: w.id, label: w.name }))}
             />
+            <Button
+              type="text"
+              icon={<PlusOutlined />}
+              aria-label="Create workspace"
+              title="Create workspace"
+              onClick={() => {
+                form.resetFields();
+                setCreateOpen(true);
+              }}
+            />
           </Space>
 
           <Space size="middle">
@@ -185,7 +205,7 @@ export default function AppLayout() {
             />
             <Dropdown menu={{ items: userMenuItems }} trigger={['click']}>
               <Space style={{ cursor: 'pointer' }}>
-                <Avatar style={{ backgroundColor: '#1677ff' }} icon={<UserOutlined />}>
+                <Avatar src={user?.avatar ?? undefined} style={{ backgroundColor: '#1677ff' }} icon={<UserOutlined />}>
                   {user ? initials(user.displayName) : '?'}
                 </Avatar>
                 {!collapsed && <span>{user?.displayName}</span>}
@@ -210,7 +230,7 @@ export default function AppLayout() {
         }}
         okText="Create"
       >
-        <Form form={form} layout="vertical">
+        <Form form={form} layout="vertical" initialValues={{ name: 'my first project' }}>
           <Form.Item
             name="name"
             label="Name"
@@ -223,6 +243,13 @@ export default function AppLayout() {
           </Form.Item>
         </Form>
       </Modal>
+
+      <ProfilePictureModal
+        open={profileOpen}
+        currentAvatar={user?.avatar ?? null}
+        onClose={() => setProfileOpen(false)}
+        onSaved={(updated) => updateUser(updated)}
+      />
     </Layout>
   );
 }

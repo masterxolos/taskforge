@@ -1,5 +1,5 @@
 import client from './client';
-import type { CreateTagRequest, TagDto, UpdateTagRequest } from './types';
+import type { CreateTagRequest, ResolveTagsRequest, TagDto, UpdateTagRequest } from './types';
 
 export async function listTags(workspaceId: number): Promise<TagDto[]> {
   const { data } = await client.get<TagDto[]>('/tags', { params: { workspaceId } });
@@ -8,6 +8,12 @@ export async function listTags(workspaceId: number): Promise<TagDto[]> {
 
 export async function createTag(request: CreateTagRequest): Promise<TagDto> {
   const { data } = await client.post<TagDto>('/tags', request);
+  return data;
+}
+
+/** Adları çözer: mevcut etiketleri döner, yenileri oluşturur (virgülle serbest giriş için). */
+export async function resolveTags(request: ResolveTagsRequest): Promise<TagDto[]> {
+  const { data } = await client.post<TagDto[]>('/tags/resolve', request);
   return data;
 }
 

@@ -1,3 +1,6 @@
+// React 19 uyumluluk yamas: antd v5'in statik message/notification/Modal metodları
+// React 19 ile varsayilan olarak sessizce calismaz (resmi uyumluluk paketi). En uste import edilmeli.
+import '@ant-design/v5-patch-for-react-19';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';

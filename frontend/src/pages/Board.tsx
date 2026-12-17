@@ -150,7 +150,11 @@ export default function BoardPage() {
     return () => window.clearTimeout(timer);
   }, [searchInput]);
 
-  // Load projects for the selector; default to first project when none selected.
+  // Projects of the CURRENT workspace. The URL's projectId can belong to another workspace
+  // (stale after a workspace switch) — validate it against the fresh list and fall back to
+  // the first project, otherwise the board keeps showing the previous workspace's tasks.
+  const [projectsForWs, setProjectsForWs] = useState<number | null>(null);
+
   useEffect(() => {
     if (selectedId == null) return;
     let cancelled = false;
@@ -159,20 +163,38 @@ export default function BoardPage() {
       .then((list) => {
         if (cancelled) return;
         setProjects(list);
-        if (!projectIdParam && list.length > 0) {
-          setSearchParams({ projectId: String(list[0].id) }, { replace: true });
+        setProjectsForWs(selectedId);
+        const valid = projectIdParam != null && list.some((p) => p.id === Number(projectIdParam));
+        if (!valid) {
+          setSearchParams(list.length > 0 ? { projectId: String(list[0].id) } : {}, { replace: true });
         }
       })
       .catch((err) => {
-        if (!cancelled) message.error(extractErrorMessage(err));
+        if (cancelled) return;
+        setProjectsForWs(selectedId);
+        message.error(extractErrorMessage(err));
       });
     return () => {
       cancelled = true;
     };
   }, [selectedId, projectIdParam, setSearchParams]);
 
+  // Clear the previous workspace's board immediately on switch (spinner instead of stale cards).
+  useEffect(() => {
+    setTasks([]);
+    setLoading(true);
+  }, [selectedId]);
+
   const fetchTasks = useCallback(async () => {
-    if (projectId == null || Number.isNaN(projectId)) return;
+    // Wait until projects for the current workspace are loaded; never fetch with a stale projectId.
+    if (projectsForWs !== selectedId) return;
+    // Also require the id to exist in the freshly loaded list — covers direct navigation to an
+    // invalid ?projectId= before setSearchParams has replaced it (avoids a 404 round-trip).
+    if (projectId == null || Number.isNaN(projectId) || !projects.some((p) => p.id === projectId)) {
+      setTasks([]);
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     setNotFound(false);
     try {
@@ -196,7 +218,7 @@ export default function BoardPage() {
     } finally {
       setLoading(false);
     }
-  }, [projectId, priorityFilter, assigneeFilter, tagFilter, debouncedSearch, sortBy, sortDir]);
+  }, [selectedId, projectsForWs, projectId, projects, priorityFilter, assigneeFilter, tagFilter, debouncedSearch, sortBy, sortDir]);
 
   useEffect(() => {
     void fetchTasks();
@@ -402,6 +424,7 @@ export default function BoardPage() {
         open={modalOpen}
         task={modalTask}
         projectId={projectId}
+        workspaceId={selectedId}
         members={members}
         tags={tags}
         canWrite={canWrite}

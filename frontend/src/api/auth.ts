@@ -15,3 +15,9 @@ export async function getMe(): Promise<UserDto> {
   const { data } = await client.get<UserDto>('/auth/me');
   return data;
 }
+
+/** Profil fotoğrafını ayarlar (base64 data URL); null → fotoğrafı kaldırır. */
+export async function setAvatar(avatarBase64: string | null): Promise<UserDto> {
+  const { data } = await client.put<UserDto>('/auth/me/avatar', { avatarBase64 });
+  return data;
+}

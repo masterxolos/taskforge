@@ -72,12 +72,39 @@ public class AuthController : ControllerBase
         var user = await _db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == userId);
         if (user is null) throw new NotFoundException("User not found.");
 
-        return Ok(new UserDto(user.Id, user.Email, user.DisplayName));
+        return Ok(ToDto(user));
     }
+
+    /// <summary>Profil fotoğrafını ayarlar/kaldırır (base64 data URL; geçerli JWT sahibi için).</summary>
+    [HttpPut("me/avatar")]
+    [Authorize]
+    public async Task<ActionResult<UserDto>> SetAvatar(SetAvatarRequest request)
+    {
+        var userId = CurrentUser.GetId(User);
+        var user = await _db.Users.FirstOrDefaultAsync(u => u.Id == userId);
+        if (user is null) throw new NotFoundException("User not found.");
+
+        var avatar = request.AvatarBase64?.Trim();
+        if (!string.IsNullOrEmpty(avatar))
+        {
+            if (!avatar.StartsWith("data:image/", StringComparison.OrdinalIgnoreCase))
+                throw new BadRequestException("Avatar must be a base64 data URL starting with 'data:image/'.");
+            // ~300 KB ikili veri ≈ 400K karakter base64; SQLite metin kolonu için güvenli sınır.
+            if (avatar.Length > 400_000)
+                throw new BadRequestException("Avatar is too large (max ~300 KB).");
+        }
+
+        user.Avatar = string.IsNullOrEmpty(avatar) ? null : avatar;
+        await _db.SaveChangesAsync();
+
+        return Ok(ToDto(user));
+    }
+
+    private static UserDto ToDto(User user) => new(user.Id, user.Email, user.DisplayName, user.Avatar);
 
     private AuthResponse BuildAuthResponse(User user)
     {
         var (token, expiresAt) = _tokens.CreateToken(user);
-        return new AuthResponse(token, expiresAt, new UserDto(user.Id, user.Email, user.DisplayName));
+        return new AuthResponse(token, expiresAt, ToDto(user));
     }
 }

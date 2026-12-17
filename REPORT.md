@@ -10,7 +10,7 @@ Linear/Trello benzeri, workspace bazlı proje yönetim uygulaması sıfırdan ge
 
 | Suite | Sonuç | Not |
 |---|---|---|
-| Backend xUnit entegrasyon | **75/75 geçti** | `dotnet test backend/tests/TaskForge.Api.Tests` — AuthTests(9), WorkspaceTests(13), ProjectTests(8), TaskTests(14), DependencyTests(7), SubtaskCommentTests(8), DashboardActivityTests(6), McpTests(10) |
+| Backend xUnit entegrasyon | **83/83 geçti** | `dotnet test backend/tests/TaskForge.Api.Tests` — AuthTests(9), WorkspaceTests(13), ProjectTests(8), TaskTests(14), DependencyTests(7), SubtaskCommentTests(8), DashboardActivityTests(6), McpTests(10), ProfileAndTagsTests(8) |
 | Frontend Vitest | **54/54 geçti** (9 dosya) | `npm run test` — dates, labels, kanban, errors, client-token, tasksQuery, TaskCard, badges, Login |
 | Backend build | 0 hata / 0 uyarı | `dotnet build backend/src/TaskForge.Api` |
 | Frontend build + tip | temiz | `npm run build`, `npx tsc --noEmit` |
@@ -35,6 +35,11 @@ Kapsanan davranışlar: kayıt/giriş/me, yanlış şifre ve çift kayıt reddi;
 14. **OpenAPI built-in + Swagger UI lokal**: .NET 9+'ın yerel `AddOpenApi`/`MapOpenApi` desteği (`Microsoft.AspNetCore.OpenApi`) şemayı üretir; UI için `Swashbuckle.AspNetCore.SwaggerUi` — asset'ler lokal servis edilir, CDN/internet gerektirmez.
 15. **MCP stateless JSON-RPC 2.0**: Her `POST /mcp` bağımsız işlenir (session id/SSE yok); notification'lara 202 Accepted. Yetki = aynı JWT bearer akışı; araç hataları HTTP 500 yerine JSON-RPC `isError: true` ile döner, protokol hataları (-32601/-32602) ayrı katmanda yönetilir.
 16. **MCP, iş kurallarını tekrarlamaz**: Araç uygulamaları REST controller'larıyla aynı servisleri (`ITaskOperationsService`, `IActivityLogService`, `IWorkspaceAccessService`) kullanır; MCP üzerinden yapılan değişiklikler de aktivite loguna yazılır.
+17. **Şema yükseltmesi (SchemaMigrator)**: `EnsureCreated` mevcut DB'ye yeni kolon eklemez; `Users.Avatar` gibi sonradan eklenen kolonlar açılışta `PRAGMA table_info` + `ALTER TABLE` ile eklenir — kullanıcı verisi korunur.
+18. **Etiket resolve idempotent**: Serbest etiket girişi (Select mode="tags") için `POST /api/tags/resolve` adları çözer: mevcut etiketi case-insensitive eşleştirir, olmayanı oluşturur; aynı istek tekrarlanınca yeni kopya üretmez. SQLite'ın case-sensitive `Contains`'inden kaçınmak için eşleştirme bellek içinde yapılır.
+19. **Profil fotoğrafı base64**: Fotoğraf `data:image/...` data URL olarak `Users.Avatar` kolonunda saklanır (backend'de ~300 KB ikili veri sınırı); istemci açılışta `/auth/me` ile kullanıcıyı tazeleyerek değişiklikleri her sayfa yenilemede yansıtır.
+20. **Workspace geçişinde board doğrulaması**: URL parametresi (`projectId`) her workspace değişiminde yeni proje listesiyle doğrulanır; bayat parametre eski workspace'in görevlerini göstermesin diye ilk geçerli projeye düşurulur ve liste gelene kadar eski kartlar temizlenir. `fetchTasks` ayrıca id'nin yüklenen listede varlığını doğrular (doğrudan geçişte 404 turu olmaz).
+21. **React 19 + antd v5 toast yamas**: Statik `message.*` metodları React 19 ile DOM'a hiç basmıyordu (resmi uyumluluk sorunu; "sessiz" hissin kök nedeni). `@ant-design/v5-patch-for-react-19` en üste import edilerek tüm çağrı noktalarına dokunulmadan çözüldü.
 
 ## 4. Entegrasyon Sırasında Bulunup Düzeltilen Hatalar
 
@@ -61,7 +66,7 @@ Kapsanan davranışlar: kayıt/giriş/me, yanlış şifre ve çift kayıt reddi;
 ## 6. Doğrulama Adımları
 
 1. `dotnet build backend/src/TaskForge.Api` → yeşil (0 hata, 0 uyarı).
-2. `dotnet test backend/tests/TaskForge.Api.Tests --nologo` → 75/75.
+2. `dotnet test backend/tests/TaskForge.Api.Tests --nologo` → 83/83.
 3. `cd frontend; npm run build; npx tsc --noEmit; npm run test` → yeşil, 54/54.
 4. Canlı smoke: backend :5080 + Vite :5173; login (demo), dashboard/board/calendar/activity/members sayfaları konsol hatasız açıldı; `GET /api/workspaces`, `GET /api/projects`, arama uçları doğrulandı.
 5. API & MCP smoke: `/docs` Swagger UI ve `/openapi/v1.json` yanıt veriyor; `POST /mcp` initialize + tools/list (8 araç) JWT ile 200, tokensuz 401; frontend `/api-mcp` sayfası "Bağlantıyı test et" ile canlı doğrulama yapıyor.

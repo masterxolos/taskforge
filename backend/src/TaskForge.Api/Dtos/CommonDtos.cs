@@ -6,5 +6,5 @@ public record PagedResult<T>(IReadOnlyList<T> Items, int TotalCount, int Page, i
     public int TotalPages => PageSize <= 0 ? 0 : (int)Math.Ceiling(TotalCount / (double)PageSize);
 }
 
-/// <summary>Kullanıcı özet bilgisi.</summary>
-public record UserDto(int Id, string Email, string DisplayName);
+/// <summary>Kullanıcı özet bilgisi. Avatar: base64 data URL veya null.</summary>
+public record UserDto(int Id, string Email, string DisplayName, string? Avatar = null);

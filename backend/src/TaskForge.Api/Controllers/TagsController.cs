@@ -66,6 +66,53 @@ public class TagsController : ControllerBase
         return StatusCode(StatusCodes.Status201Created, new TagDto(tag.Id, tag.Name, tag.Color));
     }
 
+    /// <summary>
+    /// Etiket adlarını çözer: workspace'te var olanları döner, olmayanları oluşturur (idempotent).
+    /// Görev modalındaki serbest etiket girişleri (virgülle ayırma) için tek turda kullanılır.
+    /// </summary>
+    [HttpPost("resolve")]
+    public async Task<ActionResult<List<TagDto>>> Resolve(ResolveTagsRequest request)
+    {
+        var userId = CurrentUser.GetId(User);
+        await _access.EnsureCanWriteAsync(userId, request.WorkspaceId);
+
+        var names = request.Names
+            .Select(n => n.Trim())
+            .Where(n => n.Length > 0 && n.Length <= 50)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        // SQLite'ta Contains case-sensitive olduğundan tüm workspace etiketleri çekilip
+        // eşleştirme bellek içinde normalize edilerek yapılır (etiket sayısı küçük).
+        var existing = await _db.Tags.AsNoTracking()
+            .Where(t => t.WorkspaceId == request.WorkspaceId)
+            .ToListAsync();
+        var byName = existing.ToDictionary(t => t.Name.ToLowerInvariant(), t => t);
+
+        var result = new List<TagDto>();
+        foreach (var name in names)
+        {
+            if (byName.TryGetValue(name.ToLowerInvariant(), out var found))
+            {
+                result.Add(new TagDto(found.Id, found.Name, found.Color));
+                continue;
+            }
+
+            var tag = new Tag
+            {
+                WorkspaceId = request.WorkspaceId,
+                Name = name,
+                Color = "#8c8c8c",
+            };
+            _db.Tags.Add(tag);
+            _activity.Log(request.WorkspaceId, ActivityAction.TagCreated, userId, details: new { name });
+            await _db.SaveChangesAsync();
+            result.Add(new TagDto(tag.Id, tag.Name, tag.Color));
+        }
+
+        return Ok(result);
+    }
+
     [HttpPut("{id:int}")]
     public async Task<ActionResult<TagDto>> Update(int id, UpdateTagRequest request)
     {

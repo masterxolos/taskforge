@@ -55,7 +55,7 @@ Vite, `/api` isteklerini `http://localhost:5080`'a proxy'ler.
 ## Testler
 
 ```powershell
-# Backend entegrasyon testleri (75 test)
+# Backend entegrasyon testleri (83 test)
 dotnet test backend/tests/TaskForge.Api.Tests --nologo
 
 # Frontend birim/bileşen testleri (54 test)
@@ -115,6 +115,18 @@ Claude Desktop / diğer istemciler için `claude_desktop_config.json` örneği (
 }
 ```
 
+**OpenAI Codex'e ekleme:** `~/.codex/config.toml` dosyasına snippet'i ekleyin (API & MCP sayfasından kopyalanabilir) ve Codex'i yeniden başlatın:
+
+```toml
+[mcp_servers.taskforge]
+url = "http://localhost:5080/mcp"
+
+[mcp_servers.taskforge.http_headers]
+Authorization = "Bearer <JWT>"
+```
+
+Alternatif: token'ı config'e gömmek yerine `bearer_token_env_var = "TASKFORGE_TOKEN"` kullanabilirsiniz. Doğrulama: `codex mcp list`.
+
 ## Özellikler (özet)
 
 - JWT auth: kayıt/giriş; rol tabanlı yetki (Admin/Member/Viewer) hem backend'de (`IWorkspaceAccessService`) hem frontend'de
@@ -123,6 +135,6 @@ Claude Desktop / diğer istemciler için `claude_desktop_config.json` örneği (
 - Kanban drag-drop (`PATCH /api/tasks/{id}/move`), arama/filtre/sıralama, sayfalama
 - Yorumlar, aktivite geçmişi (audit log), dashboard istatistikleri, takvim görünümü
 - Dark/light mode, responsive antd arayüzü, demo verisi
-- OpenAPI/Swagger dokümantasyonu + MCP sunucusu (Claude entegrasyonu) ve "API & MCP" sayfası
+- OpenAPI/Swagger dokümantasyonu + MCP sunucusu (Claude ve Codex entegrasyonu) ve "API & MCP" sayfası
 
 Ayrıntılı teslim raporu: [REPORT.md](REPORT.md) · Plan ve teknik kararlar: [PLAN.md](PLAN.md)

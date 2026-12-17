@@ -50,6 +50,19 @@ export default function ApiMcpPage() {
     [mcpUrl, token],
   );
 
+  // OpenAI Codex okur: ~/.codex/config.toml → [mcp_servers.<id>] (Streamable HTTP + http_headers).
+  const codexConfig = useMemo(
+    () =>
+      [
+        '[mcp_servers.taskforge]',
+        `url = "${mcpUrl}"`,
+        '',
+        '[mcp_servers.taskforge.http_headers]',
+        `Authorization = "Bearer ${token ?? '<TOKEN>'}"`,
+      ].join('\n'),
+    [mcpUrl, token],
+  );
+
   const copy = async (text: string, label: string) => {
     try {
       await navigator.clipboard.writeText(text);
@@ -88,7 +101,7 @@ export default function ApiMcpPage() {
       </Title>
       <Paragraph type="secondary">
         TaskForge hem REST API hem de MCP (Model Context Protocol) sunucusu sağlar. Aşağıdaki bağlantılar ve
-        yapılandırmalar Claude ile entegrasyon için hazırdır.
+        yapılandırmalar Claude ile OpenAI Codex entegrasyonu için hazırdır.
       </Paragraph>
 
       {!token && (
@@ -219,6 +232,42 @@ export default function ApiMcpPage() {
                 >
                   {desktopConfig}
                 </pre>
+              </div>
+
+              <div>
+                <Space style={{ marginBottom: 4 }}>
+                  <Text strong>Codex (OpenAI) — ~/.codex/config.toml</Text>
+                  <Button size="small" icon={<CopyOutlined />} onClick={() => void copy(codexConfig, 'Codex config')}>
+                    Config'i kopyala
+                  </Button>
+                </Space>
+                <ol style={{ margin: '8px 0', paddingLeft: 20 }}>
+                  <li>
+                    <Text code>~/.codex/config.toml</Text> dosyasını açın (yoksa oluşturun).
+                  </li>
+                  <li>Aşağıdaki snippet'i ekleyin ve Codex'i yeniden başlatın.</li>
+                  <li>
+                    Doğrulama: terminalde <Text code>codex mcp list</Text> → taskforge görünmeli.
+                  </li>
+                </ol>
+                <pre
+                  style={{
+                    margin: 0,
+                    padding: 8,
+                    maxHeight: 220,
+                    overflow: 'auto',
+                    background: 'rgba(128,128,128,0.12)',
+                    borderRadius: 6,
+                    fontSize: 12,
+                  }}
+                >
+                  {codexConfig}
+                </pre>
+                <Paragraph type="secondary" style={{ margin: '8px 0 0', fontSize: 12 }}>
+                  Alternatif: token'ı config'e gömmek yerine ortam değişkeninden okumak isterseniz{' '}
+                  <Text code>[mcp_servers.taskforge]</Text> altına <Text code>bearer_token_env_var = "TASKFORGE_TOKEN"</Text>{' '}
+                  ekleyip token'ı ortam değişkeni olarak verin.
+                </Paragraph>
               </div>
 
               <Alert

@@ -10,6 +10,8 @@ interface AuthContextValue {
   login: (email: string, password: string) => Promise<void>;
   register: (email: string, password: string, displayName: string) => Promise<void>;
   logout: () => void;
+  /** Profil güncellemelerinden sonra kullanıcıyı hem state'te hem localStorage'da tazeler. */
+  updateUser: (user: UserDto) => void;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -33,6 +35,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
     window.addEventListener('storage', onStorage);
     return () => window.removeEventListener('storage', onStorage);
+  }, []);
+
+  // Refresh the stored user from the server on mount (e.g. avatar changed elsewhere).
+  useEffect(() => {
+    if (!getToken()) return;
+    let cancelled = false;
+    authApi
+      .getMe()
+      .then((fresh) => {
+        if (cancelled) return;
+        try {
+          localStorage.setItem(USER_KEY, JSON.stringify(fresh));
+        } catch {
+          // storage unavailable — state still updates
+        }
+        setUser(fresh);
+      })
+      .catch(() => {
+        /* offline or expired token — keep stored copy */
+      });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const persist = useCallback((response: AuthResponse) => {
@@ -63,9 +88,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null);
   }, []);
 
+  const updateUser = useCallback((next: UserDto) => {
+    try {
+      localStorage.setItem(USER_KEY, JSON.stringify(next));
+    } catch {
+      // storage unavailable — state still updates
+    }
+    setUser(next);
+  }, []);
+
   const value = useMemo<AuthContextValue>(
-    () => ({ user, isAuthenticated: !!getToken() && !!user, login, register, logout }),
-    [user, login, register, logout],
+    () => ({ user, isAuthenticated: !!getToken() && !!user, login, register, logout, updateUser }),
+    [user, login, register, logout, updateUser],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -70,6 +70,17 @@ public class CreateTagRequest
     public string? Color { get; set; }
 }
 
+/// <summary>Birden çok etiket adını çözer: var olanları döner, olmayanları oluşturur (idempotent).</summary>
+public class ResolveTagsRequest
+{
+    [Required]
+    public int WorkspaceId { get; set; }
+
+    [Required(ErrorMessage = "Names is required.")]
+    [MaxLength(50)]
+    public List<string> Names { get; set; } = [];
+}
+
 public class UpdateTagRequest
 {
     [Required(ErrorMessage = "Name is required.")]

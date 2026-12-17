@@ -19,6 +19,7 @@ import {
 import { DeleteOutlined, PlusOutlined, SendOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import type { Dayjs } from 'dayjs';
+import * as tagsApi from '../api/tags';
 import * as tasksApi from '../api/tasks';
 import { extractErrorMessage } from '../api/errors';
 import type {
@@ -43,7 +44,8 @@ interface TaskFormValues {
   priority: TaskPriority;
   assigneeId?: number | null;
   dueDate?: Dayjs | null;
-  tagIds?: number[];
+  /** Serbest etiket adları (Select mode="tags"); kaydetmede id'lere çözülür. */
+  tagLabels?: string[];
 }
 
 export interface TaskModalProps {
@@ -51,6 +53,8 @@ export interface TaskModalProps {
   /** Null → create mode (uses `projectId`). Non-null → edit mode. */
   task: TaskListDto | null;
   projectId: number | null;
+  /** Serbest etiketlerin oluşturulabilmesi için gerekli (resolve ucu). */
+  workspaceId: number | null;
   members: WorkspaceMemberDto[];
   tags: TagDto[];
   canWrite: boolean;
@@ -62,6 +66,7 @@ export default function TaskModal({
   open,
   task,
   projectId,
+  workspaceId,
   members,
   tags,
   canWrite,
@@ -108,7 +113,7 @@ export default function TaskModal({
           priority: detailData.priority,
           assigneeId: detailData.assigneeId ?? undefined,
           dueDate: detailData.dueDate ? dayjs(detailData.dueDate) : null,
-          tagIds: detailData.tags.map((t) => t.id),
+          tagLabels: detailData.tags.map((t) => t.name),
         });
       })
       .catch((err) => {
@@ -143,7 +148,7 @@ export default function TaskModal({
         priority: 'Medium',
         assigneeId: undefined,
         dueDate: null,
-        tagIds: [],
+        tagLabels: [],
       });
     }
   }, [open, task, form]);
@@ -156,10 +161,20 @@ export default function TaskModal({
       .map((t) => ({ value: t.id, label: `${t.title} (${STATUS_META[t.status].label})` }));
   }, [detail, projectTasks]);
 
+  /** Serbest etiket adlarını id'ye çözer (var olanlar eşleşir, yenileri oluşturulur). */
+  const resolveTagLabels = async (labels: string[] | undefined): Promise<number[]> => {
+    const names = (labels ?? []).map((l) => l.trim()).filter(Boolean);
+    if (names.length === 0) return [];
+    if (workspaceId == null) throw new Error('Workspace is required to save tags.');
+    const resolved = await tagsApi.resolveTags({ workspaceId, names });
+    return resolved.map((t) => t.id);
+  };
+
   const handleSave = async () => {
     try {
       const values = await form.validateFields();
       setSaving(true);
+      const tagIds = await resolveTagLabels(values.tagLabels);
 
       if (isEdit && task) {
         // Edit: ALWAYS send every field explicitly; null clears the value.
@@ -170,7 +185,7 @@ export default function TaskModal({
           priority: values.priority,
           assigneeId: values.assigneeId ?? null,
           dueDate: toApiDate(values.dueDate),
-          tagIds: values.tagIds ?? [],
+          tagIds,
         });
         message.success('Task updated');
       } else {
@@ -186,7 +201,7 @@ export default function TaskModal({
           priority: values.priority,
           assigneeId: values.assigneeId ?? null,
           dueDate: toApiDate(values.dueDate),
-          tagIds: values.tagIds ?? [],
+          tagIds,
         });
         message.success('Task created');
       }
@@ -361,20 +376,38 @@ export default function TaskModal({
               <Form.Item name="priority" label="Priority" style={{ minWidth: 130 }}>
                 <Select options={PRIORITIES.map((p) => ({ value: p, label: PRIORITY_META[p].label }))} />
               </Form.Item>
-              <Form.Item name="assigneeId" label="Assignee" style={{ minWidth: 160 }}>
-                <Select
-                  allowClear
-                  placeholder="Unassigned"
-                  options={members.map((m) => ({ value: m.userId, label: m.displayName }))}
-                />
-              </Form.Item>
+              <div style={{ minWidth: 160 }}>
+                <Form.Item name="assigneeId" label="Assignee" style={{ marginBottom: 4 }}>
+                  <Select
+                    allowClear
+                    placeholder="Unassigned"
+                    options={members.map((m) => ({ value: m.userId, label: m.displayName }))}
+                  />
+                </Form.Item>
+                {user && members.some((m) => m.userId === user.id) && (
+                  <Button
+                    type="link"
+                    size="small"
+                    style={{ padding: 0, height: 'auto', fontSize: 12 }}
+                    onClick={() => form.setFieldValue('assigneeId', user.id)}
+                  >
+                    Assign to me
+                  </Button>
+                )}
+              </div>
               <Form.Item name="dueDate" label="Due date" style={{ minWidth: 150 }}>
                 <DatePicker style={{ width: '100%' }} placeholder="No due date" />
               </Form.Item>
             </Space>
 
-            <Form.Item name="tagIds" label="Tags">
-              <Select mode="multiple" placeholder="No tags" options={tags.map((t) => ({ value: t.id, label: t.name }))} />
+            <Form.Item name="tagLabels" label="Tags">
+              <Select
+                mode="tags"
+                tokenSeparators={[',']}
+                placeholder="Type a new tag and press Enter or comma — existing tags are listed below"
+                options={tags.map((t) => ({ value: t.name, label: t.name }))}
+                style={{ width: '100%' }}
+              />
             </Form.Item>
           </Form>
 

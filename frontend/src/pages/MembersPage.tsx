@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
+  Alert,
   Avatar,
   Button,
   Form,
@@ -36,6 +37,8 @@ export default function MembersPage() {
 
   const [addOpen, setAddOpen] = useState(false);
   const [adding, setAdding] = useState(false);
+  // Inline error inside the modal — a transient toast is easy to miss.
+  const [addError, setAddError] = useState<string | null>(null);
   const [form] = Form.useForm<AddMemberFormValues>();
 
   const isAdmin = selectedWorkspace?.myRole === 'Admin';
@@ -60,6 +63,7 @@ export default function MembersPage() {
 
   const handleAdd = async () => {
     if (selectedId == null) return;
+    setAddError(null);
     try {
       const values = await form.validateFields();
       setAdding(true);
@@ -69,7 +73,10 @@ export default function MembersPage() {
       form.resetFields();
       await load();
     } catch (err) {
-      if (err instanceof Error && err.message) message.error(extractErrorMessage(err));
+      // Validation errors are shown by the Form itself; API errors go inline in the modal.
+      if (!(err && typeof err === 'object' && 'errorFields' in err)) {
+        setAddError(extractErrorMessage(err));
+      }
     } finally {
       setAdding(false);
     }
@@ -174,7 +181,14 @@ export default function MembersPage() {
           Members {members.length > 0 && `(${members.length})`}
         </Typography.Title>
         {isAdmin && (
-          <Button type="primary" icon={<PlusOutlined />} onClick={() => setAddOpen(true)}>
+          <Button
+            type="primary"
+            icon={<PlusOutlined />}
+            onClick={() => {
+              setAddError(null);
+              setAddOpen(true);
+            }}
+          >
             Add member
           </Button>
         )}
@@ -208,6 +222,16 @@ export default function MembersPage() {
         <Typography.Paragraph type="secondary" style={{ marginTop: 0 }}>
           The user must already have a TaskForge account. Enter their email address.
         </Typography.Paragraph>
+        {addError && (
+          <Alert
+            type="error"
+            showIcon
+            closable
+            message={addError}
+            style={{ marginBottom: 12 }}
+            onClose={() => setAddError(null)}
+          />
+        )}
         <Form form={form} layout="vertical" initialValues={{ role: 'Member' }}>
           <Form.Item
             name="email"

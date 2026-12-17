@@ -138,6 +138,7 @@ export default function CalendarPage() {
         open={modalOpen}
         task={modalTask}
         projectId={modalTask?.projectId ?? null}
+        workspaceId={selectedId}
         members={members}
         tags={tags}
         canWrite={canWrite}

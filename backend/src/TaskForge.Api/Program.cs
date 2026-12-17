@@ -81,6 +81,8 @@ using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     db.Database.EnsureCreated();
+    // Var olan DB'lerde sonradan eklenen kolonları yükseltir (ör. Users.Avatar).
+    await SchemaMigrator.EnsureColumnsAsync(db);
 
     if (builder.Configuration.GetValue("SeedOnStartup", true))
         await DbSeeder.SeedAsync(db);

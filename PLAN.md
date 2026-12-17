@@ -137,7 +137,7 @@ utils (tarih biçimleme, öncelik/durum renk+etiketleri, sayfalama helper), api 
 - [x] Entegrasyon düzeltmeleri: WorkspaceProvider route'lara sarıldı, `/` → `/dashboard` yönlendirmesi eklendi
 
 ### Faz 3 — Testler
-- [x] Backend xUnit testleri (≥30) → **65/65 geçti** (WebApplicationFactory + izole SQLite); MCP testleriyle **75/75**
+- [x] Backend xUnit testleri (≥30) → **65/65 geçti** (WebApplicationFactory + izole SQLite); MCP + profil/etiket testleriyle **83/83**
 - [x] Frontend Vitest testleri (≥15) → **54/54 geçti** (9 dosya)
 
 ### Faz 4 — Entegrasyon + Teslim
@@ -151,6 +151,17 @@ utils (tarih biçimleme, öncelik/durum renk+etiketleri, sayfalama helper), api 
 - [x] Frontend "API & MCP" sayfası (`/api-mcp`): Swagger/OpenAPI bağlantıları, MCP URL kopyala, canlı bağlantı testi (tools/list), Claude Desktop config JSON kopyala, tek tuşla Claude'u açma
 - [x] README/PLAN/REPORT güncellendi (API & MCP bölümü)
 - [x] Git repo + GitHub'a yayın → https://github.com/masterxolos/taskforge (public, `main`)
+
+### Faz 6 — Kullanıcı geri bildirimi: düzeltmeler + iyileştirmeler
+- [x] **Kök neden bulgu:** antd v5 statik `message` API'si React 19 ile sessizce çalışmıyor (resmi uyumluluk sorunu) → tüm toast'lar görünmüyordu; `@ant-design/v5-patch-for-react-19` ile 42 çağrı noktasının tamamı tek satırla düzeltildi
+- [x] Board workspace geçiş hatası: URL'deki `projectId` yeni workspace'in proje listesiyle doğrulanır; geçersizse ilk projeye düşer, eski board gösterilmez (benzer tarama: diğer sayfalar selectedId bağımlı → etkilenmiyor)
+- [x] Üye ekleme: kayıtsız e-posta artık modal içinde kalıcı kırmızı uyarı gösterir (toast'a güven yok); backend 400 mesajı aynen yansır
+- [x] MCP'ye Codex desteği: `~/.codex/config.toml` snippet'i (`[mcp_servers.taskforge]` + `http_headers.Authorization`) kopyalanabilir; `bearer_token_env_var` alternatifi notu
+- [x] Workspace oluşturma: isim alanı default "my first project" ile gelir; header'a her zaman erişilebilir "+" butonu eklendi
+- [x] Görev modalına "Assign to me" link butonu (assignee select'in altında, UI düzeni korunarak)
+- [x] Etiketler: Select `mode="tags"` + virgül ayraç — serbest ad Enter/comma ile eklenir, mevcutlar dropdown'da listelenir; kaydetmede `/api/tags/resolve` idempotent çözer (var olanı eşleştirir, yenisini oluşturur)
+- [x] Profil fotoğrafı: base64 data URL `Users.Avatar` kolonunda (SQLite ALTER TABLE migrasyonu ile mevcut DB'ye eklenir); header avatar + modal yükleme/kaldırma; `/auth/me/avatar` ucu; açılışta `/auth/me` senkronu
+- [x] Testler: backend **83/83** (+8: avatar 5, tag resolve 3), frontend **54/54**
 
 ## 9. Teknik Kararlar
 
