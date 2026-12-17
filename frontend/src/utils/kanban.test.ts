@@ -79,3 +79,22 @@ describe('reorderColumnIds + reindexColumn (optimistic drag-drop)', () => {
     expect(reordered.find((t) => t.id === 2)?.orderIndex).toBe(0); // untouched
   });
 });
+describe('groupTasksByStatus with keepInputOrder', () => {
+  it('keeps the server order inside each column (e.g. sorted by due date)', () => {
+    const a = task('Todo', 0, 1);
+    const b = task('Todo', 1, 2);
+    const c = task('Todo', 2, 3);
+    const d = task('Done', 0, 4);
+
+    const groups = groupTasksByStatus([c, d, a, b], true);
+
+    expect(groups.Todo.map((t) => t.id)).toEqual([3, 1, 2]);
+    expect(groups.Done.map((t) => t.id)).toEqual([4]);
+  });
+
+  it('still sorts by orderIndex when keepInputOrder is false', () => {
+    const a = task('Todo', 1, 1);
+    const b = task('Todo', 0, 2);
+    expect(groupTasksByStatus([a, b], false).Todo.map((t) => t.id)).toEqual([2, 1]);
+  });
+});

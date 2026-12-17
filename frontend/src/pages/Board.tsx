@@ -207,7 +207,7 @@ export default function BoardPage() {
     setLoading(true);
     setNotFound(false);
     try {
-      const result = await tasksApi.listTasks({
+      const items = await tasksApi.listAllTasks({
         projectId,
         status: undefined, // all columns are shown; filtering by status would hide cards
         priority: priorityFilter.length > 0 ? priorityFilter : undefined,
@@ -216,10 +216,8 @@ export default function BoardPage() {
         search: debouncedSearch || undefined,
         sortBy,
         sortDir,
-        page: 1,
-        pageSize: 100,
       });
-      setTasks(result.items);
+      setTasks(items);
     } catch (err) {
       const msg = extractErrorMessage(err);
       if (/not found/i.test(msg)) setNotFound(true);
@@ -233,7 +231,15 @@ export default function BoardPage() {
     void fetchTasks();
   }, [fetchTasks]);
 
-  const groups = useMemo(() => groupTasksByStatus(tasks), [tasks]);
+  // Manual (orderIndex) order is the only one a drag can change. With another sort the server order is
+  // kept, so the Sort dropdown actually changes the cards' order. With a filter or search active some
+  // cards are hidden, so a drop position counted among the visible cards would be wrong.
+  const manualOrder = sortBy === 'OrderIndex' && sortDir === 'Asc';
+  const filtersActive =
+    priorityFilter.length > 0 || assigneeFilter != null || tagFilter.length > 0 || !!debouncedSearch;
+  const exactDropPosition = manualOrder && !filtersActive;
+
+  const groups = useMemo(() => groupTasksByStatus(tasks, !manualOrder), [tasks, manualOrder]);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
@@ -261,6 +267,24 @@ export default function BoardPage() {
       if (!overTask) return;
       targetStatus = overTask.status;
       overCardId = overTask.id;
+    }
+
+    // Sorted or filtered board: the drop position among visible cards does not map to a real position,
+    // so only the column changes; the backend appends the task to the end of that column.
+    if (!exactDropPosition) {
+      if (targetStatus === activeTask.status) return;
+      snapshotRef.current = tasks;
+      setTasks(tasks.map((t) => (t.id === activeId ? { ...t, status: targetStatus } : t)));
+      try {
+        await tasksApi.moveTask(activeId, { status: targetStatus, orderIndex: null });
+        void fetchTasks();
+      } catch (err) {
+        if (snapshotRef.current) setTasks(snapshotRef.current);
+        message.error(extractErrorMessage(err));
+      } finally {
+        snapshotRef.current = null;
+      }
+      return;
     }
 
     // Optimistic move: place the task in the target column at the drop position.

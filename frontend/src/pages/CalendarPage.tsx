@@ -40,8 +40,7 @@ export default function CalendarPage() {
         const results = await Promise.all(
           projects.map((project) =>
             tasksApi
-              .listTasks({ projectId: project.id, page: 1, pageSize: 100 })
-              .then((paged) => paged.items)
+              .listAllTasks({ projectId: project.id })
               .catch(() => [] as TaskListDto[]),
           ),
         );

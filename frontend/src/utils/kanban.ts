@@ -5,17 +5,21 @@ export const KANBAN_COLUMNS: WorkflowStatus[] = ['Backlog', 'Todo', 'InProgress'
 export type TaskGroups = Record<WorkflowStatus, TaskListDto[]>;
 
 /**
- * Groups tasks into the four kanban columns. Within each column tasks are
- * ordered by orderIndex ascending, ties broken by id (matches backend
- * ThenBy(Id) ordering). Pure — unit-testable without a server.
+ * Groups tasks into the four kanban columns. By default tasks within each column
+ * are ordered by orderIndex ascending, ties broken by id (matches backend
+ * ThenBy(Id) ordering). With `keepInputOrder`, the order of `tasks` is kept as-is,
+ * so a server-side sort (due date, priority, title, ...) stays visible on the board.
+ * Pure — unit-testable without a server.
  */
-export function groupTasksByStatus(tasks: TaskListDto[]): TaskGroups {
+export function groupTasksByStatus(tasks: TaskListDto[], keepInputOrder = false): TaskGroups {
   const groups: TaskGroups = { Backlog: [], Todo: [], InProgress: [], Done: [] };
   for (const task of tasks) {
     if (groups[task.status]) groups[task.status].push(task);
   }
-  for (const status of KANBAN_COLUMNS) {
-    groups[status].sort((a, b) => a.orderIndex - b.orderIndex || a.id - b.id);
+  if (!keepInputOrder) {
+    for (const status of KANBAN_COLUMNS) {
+      groups[status].sort((a, b) => a.orderIndex - b.orderIndex || a.id - b.id);
+    }
   }
   return groups;
 }

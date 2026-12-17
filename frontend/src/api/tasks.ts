@@ -67,6 +67,23 @@ export async function listTasks(query: TaskQuery): Promise<PagedResult<TaskListD
   return data;
 }
 
+/** Page size the backend accepts at most (TasksController.MaxPageSize). */
+const MAX_PAGE_SIZE = 100;
+
+/**
+ * Fetches every page of GET /api/tasks for the query. The board, calendar and dependency picker need all
+ * tasks of a project; a single page silently dropped everything after the first 100.
+ */
+export async function listAllTasks(query: Omit<TaskQuery, 'page' | 'pageSize'>): Promise<TaskListDto[]> {
+  const all: TaskListDto[] = [];
+  for (let page = 1; ; page++) {
+    const result = await listTasks({ ...query, page, pageSize: MAX_PAGE_SIZE });
+    all.push(...result.items);
+    if (result.items.length === 0 || page >= result.totalPages) break;
+  }
+  return all;
+}
+
 export async function getTask(id: number): Promise<TaskDetailDto> {
   const { data } = await client.get<TaskDetailDto>(`/tasks/${id}`);
   return data;

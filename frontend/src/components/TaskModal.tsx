@@ -126,9 +126,9 @@ export default function TaskModal({
 
     // Candidate tasks for the dependency picker (same project, exclude self).
     tasksApi
-      .listTasks({ projectId: task.projectId, page: 1, pageSize: 100 })
-      .then((result) => {
-        if (!cancelled) setProjectTasks(result.items.filter((t) => t.id !== task.id));
+      .listAllTasks({ projectId: task.projectId })
+      .then((items) => {
+        if (!cancelled) setProjectTasks(items.filter((t) => t.id !== task.id));
       })
       .catch(() => {
         /* dependency picker just stays empty */
