@@ -57,6 +57,8 @@ builder.Services.AddScoped<IWorkspaceAccessService, WorkspaceAccessService>();
 builder.Services.AddScoped<ITokenService, JwtTokenService>();
 builder.Services.AddScoped<IActivityLogService, ActivityLogService>();
 builder.Services.AddScoped<ITaskOperationsService, TaskOperationsService>();
+builder.Services.AddScoped<ITagService, TagService>();
+builder.Services.AddScoped<IImportService, ImportService>();
 
 var app = builder.Build();
 

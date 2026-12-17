@@ -1,21 +1,21 @@
 # TaskForge — Teslim Raporu
 
-Tarih: 2026-12-17 · Durum: **Tamamlandı** (tüm fazlar bitti, testler yeşil; API & MCP desteği dahil)
+Tarih: 2026-12-17 · Durum: **Tamamlandı** (tüm fazlar bitti, testler yeşil; API & MCP + dışa/içe aktarma + çoklu dil dahil)
 
 ## 1. Kapsam ve Özet
 
-Linear/Trello benzeri, workspace bazlı proje yönetim uygulaması sıfırdan geliştirildi: .NET 10 Web API + EF Core/SQLite backend, React 19 + TypeScript + Vite + Ant Design frontend. Gerçek backend entegrasyonu var (mock API yok); JWT auth, rol tabanlı yetkilendirme, workspace veri izolasyonu, Kanban drag-drop, görev alt yapısı (alt görevler, bağımlılıklar, etiketler, yorumlar), aktivite geçmişi, dashboard ve takvim görünümü mevcut. Ayrıca **OpenAPI/Swagger dokümantasyonu** (`/docs`, `/openapi/v1.json`) ve **MCP sunucusu** (`POST /mcp`, JSON-RPC 2.0 — Claude entegrasyonu) eklendi; frontend'de bunları yöneten "API & MCP" sayfası var.
+Linear/Trello benzeri, workspace bazlı proje yönetim uygulaması sıfırdan geliştirildi: .NET 10 Web API + EF Core/SQLite backend, React 19 + TypeScript + Vite + Ant Design frontend. Gerçek backend entegrasyonu var (mock API yok); JWT auth, rol tabanlı yetkilendirme, workspace veri izolasyonu, Kanban drag-drop, görev alt yapısı (alt görevler, bağımlılıklar, etiketler, yorumlar), aktivite geçmişi, dashboard ve takvim görünümü mevcut. Ayrıca **OpenAPI/Swagger dokümantasyonu** (`/docs`, `/openapi/v1.json`) ve **MCP sunucusu** (`POST /mcp`, JSON-RPC 2.0 — Claude entegrasyonu) eklendi; frontend'de bunları yöneten "API & MCP" sayfası var. Son fazda **Ayarlar sayfası** eklendi: proje dışa aktarma (CSV/JSON), Jira/Trello/Linear/Asana CSV içe aktarma (kaynak algılama + kolon eşleme önizlemesi) ve 4 dilli arayüz desteği (EN/TR/ES/DE — ilk açılışta tarayıcı dili algılanır, Ayarlar'dan değiştirilir).
 
 ## 2. Test Sonuçları (gerçek çalıştırıldı)
 
 | Suite | Sonuç | Not |
 |---|---|---|
-| Backend xUnit entegrasyon | **83/83 geçti** | `dotnet test backend/tests/TaskForge.Api.Tests` — AuthTests(9), WorkspaceTests(13), ProjectTests(8), TaskTests(14), DependencyTests(7), SubtaskCommentTests(8), DashboardActivityTests(6), McpTests(10), ProfileAndTagsTests(8) |
-| Frontend Vitest | **54/54 geçti** (9 dosya) | `npm run test` — dates, labels, kanban, errors, client-token, tasksQuery, TaskCard, badges, Login |
+| Backend xUnit entegrasyon | **126/126 geçti** | `dotnet test backend/tests/TaskForge.Api.Tests` — AuthTests(9), WorkspaceTests(13), ProjectTests(8), TaskTests(14), DependencyTests(7), SubtaskCommentTests(8), DashboardActivityTests(6), McpTests(10), ProfileAndTagsTests(8), ExportImportTests(+43: CSV parser, kaynak algılama/eşleme sezgileri, export yapısı ve kaçışlar, Jira import uçtan uca, yetki 401/403/404) |
+| Frontend Vitest | **75/75 geçti** (12 dosya) | `npm run test` — dates, labels, kanban, errors, client-token, tasksQuery, TaskCard, badges, Login + i18n algılama/kalıcılık, importExport API sarmalayıcıları, Settings sayfası (dil/export/import akışları) |
 | Backend build | 0 hata / 0 uyarı | `dotnet build backend/src/TaskForge.Api` |
 | Frontend build + tip | temiz | `npm run build`, `npx tsc --noEmit` |
 
-Kapsanan davranışlar: kayıt/giriş/me, yanlış şifre ve çift kayıt reddi; workspace CRUD + izolasyon (yabancıya 404); rol matrisi (Viewer yazamaz, Member üye yönetemez, owner çıkarılamaz/rolü değişmez); proje CRUD; görev CRUD + sayfalama + filtre/sıralama/arama; kanban move ve kolon yeniden numaralama; alt görevler; bağımlılık ekleme + **circular dependency reddi (409)**; yorum yetkileri; aktivite log kaydı; dashboard stats; 401/403 durumları; validation hataları. MCP: initialize/tools-list, JWT'siz erişim 401, create→move→get round-trip, bilinmeyen araç JSON-RPC hatası (-32601), yabancı workspace izolasyonu (isError), notification → 202.
+Kapsanan davranışlar: kayıt/giriş/me, yanlış şifre ve çift kayıt reddi; workspace CRUD + izolasyon (yabancıya 404); rol matrisi (Viewer yazamaz, Member üye yönetemez, owner çıkarılamaz/rolü değişmez); proje CRUD; görev CRUD + sayfalama + filtre/sıralama/arama; kanban move ve kolon yeniden numaralama; alt görevler; bağımlılık ekleme + **circular dependency reddi (409)**; yorum yetkileri; aktivite log kaydı; dashboard stats; 401/403 durumları; validation hataları. MCP: initialize/tools-list, JWT'siz erişim 401, create→move→get round-trip, bilinmeyen araç JSON-RPC hatası (-32601), yabancı workspace izolasyonu (isError), notification → 202. Export/Import: CSV parser RFC 4180 uç durumları (tırnak/kaçış/CRLF), Jira başlık imzasından kaynak algılama, kolon eşleme prefix fallback, durum/priorite anahtar-kelime sezgileri, atanan kişi eşleşmeme toleransı, etiket idempotent resolve, export CSV hücre birleştirme + JSON yapısı, üye-only yetki. i18n: tarayıcı dili algılama (tr-TR→tr), ilk algılamayı kalıcı kaydetme, desteklenmeyen dilde EN fallback (kaydedilmez), 4 yerel dosyanın birebir aynı anahtar yapısı.
 
 ## 3. Teknik Kararlar
 
@@ -40,6 +40,9 @@ Kapsanan davranışlar: kayıt/giriş/me, yanlış şifre ve çift kayıt reddi;
 19. **Profil fotoğrafı base64**: Fotoğraf `data:image/...` data URL olarak `Users.Avatar` kolonunda saklanır (backend'de ~300 KB ikili veri sınırı); istemci açılışta `/auth/me` ile kullanıcıyı tazeleyerek değişiklikleri her sayfa yenilemede yansıtır.
 20. **Workspace geçişinde board doğrulaması**: URL parametresi (`projectId`) her workspace değişiminde yeni proje listesiyle doğrulanır; bayat parametre eski workspace'in görevlerini göstermesin diye ilk geçerli projeye düşurulur ve liste gelene kadar eski kartlar temizlenir. `fetchTasks` ayrıca id'nin yüklenen listede varlığını doğrular (doğrudan geçişte 404 turu olmaz).
 21. **React 19 + antd v5 toast yamas**: Statik `message.*` metodları React 19 ile DOM'a hiç basmıyordu (resmi uyumluluk sorunu; "sessiz" hissin kök nedeni). `@ant-design/v5-patch-for-react-19` en üste import edilerek tüm çağrı noktalarına dokunulmadan çözüldü.
+22. **El yazımı RFC 4180 CSV parser**: Tırnaklı alanlar, kaçışlanmış çift tırnak ve CRLF/LF desteklenir; harici NuGet bağımlılığı eklenmez. Import'ta kaynak algılama başlık imzalarından yapılır (ör. "issue key" → Jira); kolon eşlemesi aday listeleri + prefix fallback ile çözülür, kullanıcıdan manuel eşleme istenmez — yalnızca önizleme gösterilir.
+23. **Import hata toleransı**: Tek satırdaki sorun (örn. eşleşmeyen atanan kişi) tüm içe aktarmayı durdurmaz; satır sayılır ve sonuç özetinde raporlanır. Max 500 satır / ~2 MB içerik sınırı bellek koruması için.
+24. **i18n'de EN taban dil**: Tüm UI metinleri İngilizce yazıldığından en.json kaynak dosyası; tr/es/de çevirileri alt-ajanlarla üretildi ve anahtar yapısı birebir testle doğrulanır (eksik/fazla anahtar suite'i kırar). Dil tercihi localStorage'da (`taskforge_lang`); ilk açılışta tarayıcı dili algılanıp kaydedilir, desteklenmeyen dilde EN'e düşülür (fallback KAYDEDİLMEZ — sonraki açılışta yeniden denenir). antd ConfigProvider locale + dayjs locale dil değişimine bağlı olarak güncellenir.
 
 ## 4. Entegrasyon Sırasında Bulunup Düzeltilen Hatalar
 
@@ -66,7 +69,8 @@ Kapsanan davranışlar: kayıt/giriş/me, yanlış şifre ve çift kayıt reddi;
 ## 6. Doğrulama Adımları
 
 1. `dotnet build backend/src/TaskForge.Api` → yeşil (0 hata, 0 uyarı).
-2. `dotnet test backend/tests/TaskForge.Api.Tests --nologo` → 83/83.
-3. `cd frontend; npm run build; npx tsc --noEmit; npm run test` → yeşil, 54/54.
+2. `dotnet test backend/tests/TaskForge.Api.Tests --nologo` → 126/126.
+3. `cd frontend; npm run build; npx tsc --noEmit; npm run test` → yeşil, 75/75.
 4. Canlı smoke: backend :5080 + Vite :5173; login (demo), dashboard/board/calendar/activity/members sayfaları konsol hatasız açıldı; `GET /api/workspaces`, `GET /api/projects`, arama uçları doğrulandı.
 5. API & MCP smoke: `/docs` Swagger UI ve `/openapi/v1.json` yanıt veriyor; `POST /mcp` initialize + tools/list (8 araç) JWT ile 200, tokensuz 401; frontend `/api-mcp` sayfası "Bağlantıyı test et" ile canlı doğrulama yapıyor.
+6. Ayarlar smoke: dil değiştirme (EN→TR→ES→DE) tüm sayfaya anında yansıyor ve yenilemede korunuyor; proje CSV/JSON export indirme; Jira formatlı CSV import önizleme + çalıştırma akışı canlı doğrulandı.

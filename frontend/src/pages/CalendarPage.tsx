@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Calendar, Empty, Spin, Tooltip, Typography, message } from 'antd';
 import type { Dayjs } from 'dayjs';
 import dayjs from 'dayjs';
@@ -8,13 +9,14 @@ import { extractErrorMessage } from '../api/errors';
 import type { TaskListDto } from '../api/types';
 import { useWorkspaces } from '../context/WorkspaceContext';
 import { useWorkspaceData } from '../hooks/useWorkspaceData';
-import { PRIORITY_HEX, PRIORITY_META } from '../utils/labels';
+import { PRIORITY_HEX } from '../utils/labels';
 import TaskModal from '../components/TaskModal';
 
 /** Tasks keyed by "YYYY-MM-DD" for the visible month range. */
 type TasksByDay = Map<string, TaskListDto[]>;
 
 export default function CalendarPage() {
+  const { t } = useTranslation();
   const { selectedId, selectedWorkspace } = useWorkspaces();
   const { members, tags } = useWorkspaceData(selectedId);
   const canWrite = selectedWorkspace?.myRole === 'Admin' || selectedWorkspace?.myRole === 'Member';
@@ -74,11 +76,11 @@ export default function CalendarPage() {
   return (
     <div>
       <Typography.Title level={4} style={{ marginTop: 0 }}>
-        Calendar
+        {t('calendar.title')}
       </Typography.Title>
 
       {cellTaskCount === 0 && !loading ? (
-        <Empty description="No tasks with due dates in this month." />
+        <Empty description={t('calendar.emptyMonth')} />
       ) : null}
 
       <Spin spinning={loading}>
@@ -93,7 +95,7 @@ export default function CalendarPage() {
             return (
               <div>
                 <Tooltip
-                  title={dayTasks.map((t) => `${t.title} (${PRIORITY_META[t.priority].label})`).join('\n')}
+                  title={dayTasks.map((item) => `${item.title} (${t(`priority.${item.priority}`)})`).join('\n')}
                 >
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                     {dayTasks.slice(0, 3).map((task) => (
@@ -123,7 +125,7 @@ export default function CalendarPage() {
                     ))}
                     {dayTasks.length > 3 && (
                       <span style={{ fontSize: 10, color: 'rgba(128,128,128,1)' }}>
-                        +{dayTasks.length - 3} more
+                        {t('calendar.moreTasks', { count: dayTasks.length - 3 })}
                       </span>
                     )}
                   </div>

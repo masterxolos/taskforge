@@ -1,4 +1,8 @@
+// React 19 uyumluluk yamas — antd statik message/notification testlerde de renderolsun (main.tsx ile aynı).
+import '@ant-design/v5-patch-for-react-19';
 import '@testing-library/jest-dom/vitest';
+// i18next önbelleğe alınmış kaynaklarla senkron initialize edilir; testler İngilizce render eder.
+import '../i18n';
 import { afterEach } from 'vitest';
 import { cleanup } from '@testing-library/react';
 

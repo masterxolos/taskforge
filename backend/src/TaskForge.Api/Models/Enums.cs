@@ -58,5 +58,6 @@ public enum ActivityAction
     CommentAdded = 18,
     CommentDeleted = 19,
     TagCreated = 20,
-    TagDeleted = 21
+    TagDeleted = 21,
+    TaskImported = 22
 }

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import {
   DndContext,
   PointerSensor,
@@ -36,17 +37,23 @@ import type { ProjectDto, SortDirection, TaskListDto, TaskPriority, TaskSortFiel
 import { useWorkspaces } from '../context/WorkspaceContext';
 import { useWorkspaceData } from '../hooks/useWorkspaceData';
 import { KANBAN_COLUMNS, computeInsertOrderIndex, groupTasksByStatus, reorderColumnIds, reindexColumn } from '../utils/kanban';
-import { PRIORITIES, PRIORITY_META, STATUS_META, initials } from '../utils/labels';
+import { PRIORITIES, initials } from '../utils/labels';
 import TaskCard from '../components/TaskCard';
 import TaskModal from '../components/TaskModal';
 
-const SORT_OPTIONS: { value: TaskSortField; label: string }[] = [
-  { value: 'OrderIndex', label: 'Manual order' },
-  { value: 'CreatedAt', label: 'Created date' },
-  { value: 'DueDate', label: 'Due date' },
-  { value: 'Priority', label: 'Priority' },
-  { value: 'Title', label: 'Title' },
-];
+const SORT_FIELDS: TaskSortField[] = ['OrderIndex', 'CreatedAt', 'DueDate', 'Priority', 'Title'];
+
+/** Sıralama seçeneklerinin çevrilmiş etiketleri (i18n anahtarları board.* / common.*). */
+function sortOptionLabel(field: TaskSortField, t: (key: string) => string): string {
+  switch (field) {
+    case 'OrderIndex':
+      return t('board.sortManual');
+    case 'CreatedAt':
+      return t('board.sortCreated');
+    default:
+      return t(`common.${field === 'DueDate' ? 'dueDate' : field === 'Priority' ? 'priority' : 'title'}`);
+  }
+}
 
 function SortableTaskCard({ task, onOpen }: { task: TaskListDto; onOpen: (task: TaskListDto) => void }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
@@ -80,6 +87,7 @@ function BoardColumn({
   tasks: TaskListDto[];
   onOpen: (task: TaskListDto) => void;
 }) {
+  const { t } = useTranslation();
   const { setNodeRef, isOver } = useDroppable({ id: `col-${status}` });
 
   return (
@@ -87,7 +95,7 @@ function BoardColumn({
       size="small"
       title={
         <Space>
-          <span>{STATUS_META[status].label}</span>
+          <span>{t(`status.${status}`)}</span>
           <Badge count={tasks.length} showZero color="#1677ff" overflowCount={999} />
         </Space>
       }
@@ -117,6 +125,7 @@ function BoardColumn({
 }
 
 export default function BoardPage() {
+  const { t } = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
   const { selectedId, selectedWorkspace } = useWorkspaces();
   const { members, tags } = useWorkspaceData(selectedId);
@@ -292,23 +301,23 @@ export default function BoardPage() {
 
   if (projects.length === 0 && !loading) {
     return (
-      <Empty description="No projects in this workspace. Create one first.">
+      <Empty description={t('board.noProjects')}>
         <Button type="primary" onClick={() => setSearchParams({})}>
-          Go to Projects
+          {t('board.goToProjects')}
         </Button>
       </Empty>
     );
   }
 
   if (notFound) {
-    return <Empty description="Project not found. It may have been deleted." />;
+    return <Empty description={t('board.projectNotFound')} />;
   }
 
   return (
     <div>
       <Space style={{ width: '100%', justifyContent: 'space-between', marginBottom: 12 }} wrap>
         <Typography.Title level={4} style={{ margin: 0 }}>
-          Board
+          {t('board.title')}
         </Typography.Title>
         {canWrite && (
           <Button
@@ -320,7 +329,7 @@ export default function BoardPage() {
               setModalOpen(true);
             }}
           >
-            New task
+            {t('board.newTask')}
           </Button>
         )}
       </Space>
@@ -331,7 +340,7 @@ export default function BoardPage() {
             aria-label="Project"
             style={{ minWidth: 180 }}
             value={projectId ?? undefined}
-            placeholder="Select project"
+            placeholder={t('board.selectProject')}
             onChange={(value: number) => setSearchParams({ projectId: String(value) })}
             options={projects.map((p) => ({ value: p.id, label: p.name }))}
           />
@@ -339,7 +348,7 @@ export default function BoardPage() {
             aria-label="Search tasks"
             allowClear
             prefix={<SearchOutlined />}
-            placeholder="Search tasks…"
+            placeholder={t('board.searchPlaceholder')}
             style={{ width: 200 }}
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
@@ -348,16 +357,16 @@ export default function BoardPage() {
             aria-label="Priority filter"
             mode="multiple"
             allowClear
-            placeholder="Priority"
+            placeholder={t('common.priority')}
             style={{ minWidth: 160 }}
             value={priorityFilter}
             onChange={(values: TaskPriority[]) => setPriorityFilter(values)}
-            options={PRIORITIES.map((p) => ({ value: p, label: PRIORITY_META[p].label }))}
+            options={PRIORITIES.map((p) => ({ value: p, label: t(`priority.${p}`) }))}
           />
           <Select
             aria-label="Assignee filter"
             allowClear
-            placeholder="Assignee"
+            placeholder={t('common.assignee')}
             style={{ minWidth: 160 }}
             value={assigneeFilter}
             onChange={(value?: number) => setAssigneeFilter(value ?? null)}
@@ -389,7 +398,7 @@ export default function BoardPage() {
             aria-label="Tag filter"
             mode="multiple"
             allowClear
-            placeholder="Tags"
+            placeholder={t('common.tags')}
             style={{ minWidth: 140 }}
             value={tagFilter}
             onChange={(values: number[]) => setTagFilter(values)}
@@ -400,14 +409,14 @@ export default function BoardPage() {
             style={{ minWidth: 140 }}
             value={sortBy}
             onChange={(value: TaskSortField) => setSortBy(value)}
-            options={SORT_OPTIONS}
+            options={SORT_FIELDS.map((field) => ({ value: field, label: sortOptionLabel(field, t) }))}
           />
           <Button
             icon={sortDir === 'Asc' ? <ArrowUpOutlined /> : <ArrowDownOutlined />}
             onClick={() => setSortDir((d) => (d === 'Asc' ? 'Desc' : 'Asc'))}
-            aria-label="Toggle sort direction"
+            aria-label={t('board.toggleSortDirection')}
           >
-            {sortDir === 'Asc' ? 'Asc' : 'Desc'}
+            {sortDir === 'Asc' ? t('board.asc') : t('board.desc')}
           </Button>
         </Space>
       </Card>

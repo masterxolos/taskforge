@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Button,
   Checkbox,
@@ -34,7 +35,7 @@ import type {
   WorkspaceMemberDto,
 } from '../api/types';
 import { useAuth } from '../context/AuthContext';
-import { PRIORITIES, PRIORITY_META, STATUSES, STATUS_META } from '../utils/labels';
+import { PRIORITIES, STATUSES, STATUS_META } from '../utils/labels';
 import { formatDueDate, fromNow, toApiDate } from '../utils/dates';
 
 interface TaskFormValues {
@@ -73,6 +74,7 @@ export default function TaskModal({
   onClose,
   onSaved,
 }: TaskModalProps) {
+  const { t } = useTranslation();
   const isEdit = task != null;
   const [form] = Form.useForm<TaskFormValues>();
   const [detail, setDetail] = useState<TaskDetailDto | null>(null);
@@ -157,9 +159,9 @@ export default function TaskModal({
     if (!detail) return [];
     const linked = new Set(detail.dependsOn.map((d) => d.dependsOnTaskId));
     return projectTasks
-      .filter((t) => !linked.has(t.id))
-      .map((t) => ({ value: t.id, label: `${t.title} (${STATUS_META[t.status].label})` }));
-  }, [detail, projectTasks]);
+      .filter((item) => !linked.has(item.id))
+      .map((item) => ({ value: item.id, label: `${item.title} (${t(`status.${item.status}`)})` }));
+  }, [detail, projectTasks, t]);
 
   /** Serbest etiket adlarını id'ye çözer (var olanlar eşleşir, yenileri oluşturulur). */
   const resolveTagLabels = async (labels: string[] | undefined): Promise<number[]> => {
@@ -187,10 +189,10 @@ export default function TaskModal({
           dueDate: toApiDate(values.dueDate),
           tagIds,
         });
-        message.success('Task updated');
+        message.success(t('taskModal.updated'));
       } else {
         if (projectId == null) {
-          message.error('No project selected.');
+          message.error(t('taskModal.noProjectSelected'));
           return;
         }
         await tasksApi.createTask({
@@ -203,7 +205,7 @@ export default function TaskModal({
           dueDate: toApiDate(values.dueDate),
           tagIds,
         });
-        message.success('Task created');
+        message.success(t('taskModal.created'));
       }
 
       onSaved();
@@ -219,7 +221,7 @@ export default function TaskModal({
     if (!task) return;
     try {
       await tasksApi.deleteTask(task.id);
-      message.success('Task deleted');
+      message.success(t('taskModal.deleted'));
       onSaved();
       onClose();
     } catch (err) {
@@ -317,35 +319,35 @@ export default function TaskModal({
     <Space style={{ width: '100%', justifyContent: 'space-between' }}>
       {isEdit ? (
         <Popconfirm
-          title="Delete this task?"
-          description="Subtasks, comments and dependencies will be removed."
-          okText="Delete"
+          title={t('taskModal.deleteConfirmTitle')}
+          description={t('taskModal.deleteConfirmDesc')}
+          okText={t('common.delete')}
           okButtonProps={{ danger: true }}
           onConfirm={() => void handleDelete()}
         >
           <Button danger icon={<DeleteOutlined />}>
-            Delete
+            {t('common.delete')}
           </Button>
         </Popconfirm>
       ) : (
         <span />
       )}
       <Space>
-        <Button onClick={onClose}>Cancel</Button>
+        <Button onClick={onClose}>{t('common.cancel')}</Button>
         <Button type="primary" loading={saving} onClick={() => void handleSave()}>
-          {isEdit ? 'Save' : 'Create'}
+          {isEdit ? t('common.save') : t('common.create')}
         </Button>
       </Space>
     </Space>
   ) : (
-    <Button onClick={onClose}>Close</Button>
+    <Button onClick={onClose}>{t('common.close')}</Button>
   );
 
   return (
     <Modal
       open={open}
       onCancel={onClose}
-      title={isEdit ? 'Edit task' : 'New task'}
+      title={isEdit ? t('taskModal.editTitle') : t('taskModal.createTitle')}
       width={640}
       footer={footer}
       destroyOnClose
@@ -359,28 +361,28 @@ export default function TaskModal({
           <Form form={form} layout="vertical">
             <Form.Item
               name="title"
-              label="Title"
-              rules={[{ required: true, message: 'Title is required.' }]}
+              label={t('common.title')}
+              rules={[{ required: true, message: t('taskModal.titleRequired') }]}
             >
-              <Input maxLength={300} placeholder="Task title" />
+              <Input maxLength={300} placeholder={t('taskModal.titlePlaceholder')} />
             </Form.Item>
 
-            <Form.Item name="description" label="Description">
-              <Input.TextArea rows={3} maxLength={5000} placeholder="Optional description" />
+            <Form.Item name="description" label={t('common.description')}>
+              <Input.TextArea rows={3} maxLength={5000} placeholder={t('taskModal.descriptionPlaceholder')} />
             </Form.Item>
 
             <Space size="middle" wrap style={{ width: '100%' }}>
-              <Form.Item name="status" label="Status" style={{ minWidth: 140 }}>
-                <Select options={STATUSES.map((s) => ({ value: s, label: STATUS_META[s].label }))} />
+              <Form.Item name="status" label={t('common.status')} style={{ minWidth: 140 }}>
+                <Select options={STATUSES.map((s) => ({ value: s, label: t(`status.${s}`) }))} />
               </Form.Item>
-              <Form.Item name="priority" label="Priority" style={{ minWidth: 130 }}>
-                <Select options={PRIORITIES.map((p) => ({ value: p, label: PRIORITY_META[p].label }))} />
+              <Form.Item name="priority" label={t('common.priority')} style={{ minWidth: 130 }}>
+                <Select options={PRIORITIES.map((p) => ({ value: p, label: t(`priority.${p}`) }))} />
               </Form.Item>
               <div style={{ minWidth: 160 }}>
-                <Form.Item name="assigneeId" label="Assignee" style={{ marginBottom: 4 }}>
+                <Form.Item name="assigneeId" label={t('common.assignee')} style={{ marginBottom: 4 }}>
                   <Select
                     allowClear
-                    placeholder="Unassigned"
+                    placeholder={t('common.unassigned')}
                     options={members.map((m) => ({ value: m.userId, label: m.displayName }))}
                   />
                 </Form.Item>
@@ -391,20 +393,20 @@ export default function TaskModal({
                     style={{ padding: 0, height: 'auto', fontSize: 12 }}
                     onClick={() => form.setFieldValue('assigneeId', user.id)}
                   >
-                    Assign to me
+                    {t('taskModal.assignToMe')}
                   </Button>
                 )}
               </div>
-              <Form.Item name="dueDate" label="Due date" style={{ minWidth: 150 }}>
-                <DatePicker style={{ width: '100%' }} placeholder="No due date" />
+              <Form.Item name="dueDate" label={t('common.dueDate')} style={{ minWidth: 150 }}>
+                <DatePicker style={{ width: '100%' }} placeholder={t('taskModal.noDueDate')} />
               </Form.Item>
             </Space>
 
-            <Form.Item name="tagLabels" label="Tags">
+            <Form.Item name="tagLabels" label={t('common.tags')}>
               <Select
                 mode="tags"
                 tokenSeparators={[',']}
-                placeholder="Type a new tag and press Enter or comma — existing tags are listed below"
+                placeholder={t('taskModal.tagsPlaceholder')}
                 options={tags.map((t) => ({ value: t.name, label: t.name }))}
                 style={{ width: '100%' }}
               />
@@ -414,12 +416,15 @@ export default function TaskModal({
           {isEdit && detail && canWrite && (
             <>
               <Divider orientation="left" plain style={{ margin: '8px 0' }}>
-                Subtasks ({detail.subtasks.filter((s) => s.isCompleted).length}/{detail.subtasks.length})
+                {t('taskModal.subtasksCount', {
+                  done: detail.subtasks.filter((s) => s.isCompleted).length,
+                  total: detail.subtasks.length,
+                })}
               </Divider>
               <List
                 size="small"
                 dataSource={detail.subtasks}
-                locale={{ emptyText: 'No subtasks yet' }}
+                locale={{ emptyText: t('taskModal.noSubtasksYet') }}
                 renderItem={(subtask) => (
                   <List.Item
                     actions={[
@@ -446,7 +451,7 @@ export default function TaskModal({
               />
               <Space.Compact style={{ width: '100%', marginTop: 8 }}>
                 <Input
-                  placeholder="Add a subtask…"
+                  placeholder={t('taskModal.addSubtaskPlaceholder')}
                   value={newSubtaskTitle}
                   maxLength={300}
                   onChange={(e) => setNewSubtaskTitle(e.target.value)}
@@ -458,15 +463,15 @@ export default function TaskModal({
                   loading={addingSubtask}
                   onClick={() => void addSubtask()}
                 >
-                  Add
+                  {t('common.add')}
                 </Button>
               </Space.Compact>
 
               <Divider orientation="left" plain style={{ margin: '16px 0 8px' }}>
-                Dependencies (blocked by)
+                {t('taskModal.dependenciesTitle')}
               </Divider>
               {detail.dependsOn.length === 0 ? (
-                <Typography.Text type="secondary">Not blocked by any task.</Typography.Text>
+                <Typography.Text type="secondary">{t('taskModal.notBlocked')}</Typography.Text>
               ) : (
                 <List
                   size="small"
@@ -484,8 +489,8 @@ export default function TaskModal({
                         />,
                       ]}
                     >
-                      Blocked by <strong>{dep.dependsOnTitle}</strong>{' '}
-                      <Tag color={STATUS_META[dep.dependsOnStatus].color}>{STATUS_META[dep.dependsOnStatus].label}</Tag>
+                      {t('taskModal.blockedBy')} <strong>{dep.dependsOnTitle}</strong>{' '}
+                      <Tag color={STATUS_META[dep.dependsOnStatus].color}>{t(`status.${dep.dependsOnStatus}`)}</Tag>
                     </List.Item>
                   )}
                 />
@@ -493,7 +498,7 @@ export default function TaskModal({
               <Space.Compact style={{ width: '100%', marginTop: 8 }}>
                 <Select
                   style={{ width: '100%' }}
-                  placeholder="Add dependency…"
+                  placeholder={t('taskModal.addDependencyPlaceholder')}
                   value={depCandidateId}
                   onChange={(value: number) => setDepCandidateId(value)}
                   options={dependencyOptions}
@@ -501,17 +506,17 @@ export default function TaskModal({
                   optionFilterProp="label"
                 />
                 <Button type="primary" icon={<PlusOutlined />} disabled={depCandidateId == null} onClick={() => void addDependency()}>
-                  Add
+                  {t('common.add')}
                 </Button>
               </Space.Compact>
 
               <Divider orientation="left" plain style={{ margin: '16px 0 8px' }}>
-                Comments ({comments.length})
+                {t('taskModal.commentsCount', { count: comments.length })}
               </Divider>
               <List
                 size="small"
                 dataSource={comments}
-                locale={{ emptyText: 'No comments yet' }}
+                locale={{ emptyText: t('taskModal.noCommentsYet') }}
                 renderItem={(comment) => (
                   <List.Item
                     actions={
@@ -546,7 +551,7 @@ export default function TaskModal({
               <Space.Compact style={{ width: '100%', marginTop: 8 }}>
                 <Input.TextArea
                   rows={2}
-                  placeholder="Write a comment…"
+                  placeholder={t('taskModal.writeComment')}
                   value={commentText}
                   maxLength={2000}
                   onChange={(e) => setCommentText(e.target.value)}
@@ -558,7 +563,7 @@ export default function TaskModal({
                   disabled={!commentText.trim()}
                   onClick={() => void sendComment()}
                 >
-                  Send
+                  {t('taskModal.send')}
                 </Button>
               </Space.Compact>
             </>
@@ -567,10 +572,12 @@ export default function TaskModal({
           {isEdit && detail && !canWrite && (
             <>
               <Divider orientation="left" plain style={{ margin: '8px 0' }}>
-                Details
+                {t('taskModal.details')}
               </Divider>
               <Typography.Text type="secondary">
-                Due: {detail.dueDate ? formatDueDate(detail.dueDate) : 'none'} · Read-only (viewer role)
+                {t('taskModal.dueLabel')}{' '}
+                {detail.dueDate ? formatDueDate(detail.dueDate) : t('common.none')} ·{' '}
+                {t('taskModal.readOnlyViewer')}
               </Typography.Text>
             </>
           )}

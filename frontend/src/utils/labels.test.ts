@@ -1,12 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import type { ActivityAction, TaskPriority, WorkflowStatus } from '../api/types';
-import { ACTIVITY_LABELS, PRIORITY_META, PRIORITIES, ROLE_COLORS, STATUS_META, STATUSES, initials } from './labels';
+import type { TaskPriority, WorkflowStatus } from '../api/types';
+import { PRIORITY_META, PRIORITIES, ROLE_COLORS, STATUS_META, STATUSES, initials } from './labels';
 
 describe('PRIORITY_META', () => {
-  it('covers every priority with a label and color', () => {
+  it('covers every priority with a color', () => {
     for (const priority of PRIORITIES) {
       expect(PRIORITY_META[priority]).toBeDefined();
-      expect(PRIORITY_META[priority].label).toBeTruthy();
       expect(PRIORITY_META[priority].color).toBeTruthy();
     }
   });
@@ -18,35 +17,12 @@ describe('PRIORITY_META', () => {
 });
 
 describe('STATUS_META', () => {
-  it('covers all four workflow statuses', () => {
+  it('covers all four workflow statuses with colors', () => {
     for (const status of STATUSES) {
       expect(STATUS_META[status]).toBeDefined();
+      expect(STATUS_META[status].color).toBeTruthy();
     }
-    expect((STATUS_META['InProgress' as WorkflowStatus]).label).toBe('In Progress');
     expect((STATUS_META['Done' as WorkflowStatus]).color).toBe('green');
-  });
-});
-
-describe('ACTIVITY_LABELS', () => {
-  it('has a readable label for every activity action', () => {
-    const actions: ActivityAction[] = [
-      'WorkspaceCreated',
-      'MemberAdded',
-      'ProjectDeleted',
-      'TaskMoved',
-      'SubtaskAdded',
-      'DependencyRemoved',
-      'CommentAdded',
-      'TagDeleted',
-    ];
-    for (const action of actions) {
-      expect(ACTIVITY_LABELS[action]).toBeTruthy();
-    }
-  });
-
-  it('uses lowercase verb phrases', () => {
-    expect(ACTIVITY_LABELS.TaskCreated).toBe('created task');
-    expect(ACTIVITY_LABELS.MemberRoleChanged).toBe('changed a member role');
   });
 });
 

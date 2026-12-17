@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Alert,
   Avatar,
@@ -31,6 +32,7 @@ interface AddMemberFormValues {
 }
 
 export default function MembersPage() {
+  const { t } = useTranslation();
   const { selectedId, selectedWorkspace } = useWorkspaces();
   const [members, setMembers] = useState<WorkspaceMemberDto[]>([]);
   const [loading, setLoading] = useState(false);
@@ -68,7 +70,7 @@ export default function MembersPage() {
       const values = await form.validateFields();
       setAdding(true);
       await workspacesApi.addMember(selectedId, { email: values.email.trim(), role: values.role });
-      message.success('Member added');
+      message.success(t('members.added'));
       setAddOpen(false);
       form.resetFields();
       await load();
@@ -85,12 +87,12 @@ export default function MembersPage() {
   const handleRoleChange = async (member: WorkspaceMemberDto, role: WorkspaceRole) => {
     if (selectedId == null) return;
     if (member.userId === ownerId) {
-      message.warning("The workspace owner's role cannot be changed.");
+      message.warning(t('members.ownerWarning'));
       return;
     }
     try {
       await workspacesApi.updateMemberRole(selectedId, member.userId, role);
-      message.success('Role updated');
+      message.success(t('members.roleUpdated'));
       await load();
     } catch (err) {
       message.error(extractErrorMessage(err));
@@ -101,7 +103,7 @@ export default function MembersPage() {
     if (selectedId == null) return;
     try {
       await workspacesApi.removeMember(selectedId, member.userId);
-      message.success('Member removed');
+      message.success(t('members.removed'));
       await load();
     } catch (err) {
       message.error(extractErrorMessage(err));
@@ -110,7 +112,7 @@ export default function MembersPage() {
 
   const columns: TableProps<WorkspaceMemberDto>['columns'] = [
     {
-      title: 'Member',
+      title: t('members.title'),
       key: 'member',
       render: (_, member) => (
         <Space>
@@ -120,7 +122,7 @@ export default function MembersPage() {
               {member.displayName}
               {member.userId === ownerId && (
                 <Tag color="gold" style={{ marginLeft: 8 }}>
-                  Owner
+                  {t('members.owner')}
                 </Tag>
               )}
             </div>
@@ -132,7 +134,7 @@ export default function MembersPage() {
       ),
     },
     {
-      title: 'Role',
+      title: t('common.role'),
       key: 'role',
       render: (_, member) =>
         isAdmin && member.userId !== ownerId ? (
@@ -141,16 +143,16 @@ export default function MembersPage() {
             style={{ width: 120 }}
             value={member.role}
             onChange={(value: WorkspaceRole) => void handleRoleChange(member, value)}
-            options={ROLES.map((role) => ({ value: role, label: role }))}
+            options={ROLES.map((role) => ({ value: role, label: t(`role.${role}`) }))}
           />
         ) : (
           <Tag color={ROLE_COLORS[member.role] ?? 'default'}>
-            {member.userId === ownerId ? <LockOutlined /> : null} {member.role}
+            {member.userId === ownerId ? <LockOutlined /> : null} {t(`role.${member.role}`)}
           </Tag>
         ),
     },
     {
-      title: 'Joined',
+      title: t('members.joined'),
       key: 'joinedAt',
       render: (_, member) => new Date(member.joinedAt).toLocaleDateString(),
     },
@@ -163,8 +165,8 @@ export default function MembersPage() {
       render: (_, member) =>
         member.userId !== ownerId ? (
           <Popconfirm
-            title={`Remove ${member.displayName} from the workspace?`}
-            okText="Remove"
+            title={t('members.removeConfirm', { name: member.displayName })}
+            okText={t('common.delete')}
             okButtonProps={{ danger: true }}
             onConfirm={() => void handleRemove(member)}
           >
@@ -178,7 +180,7 @@ export default function MembersPage() {
     <div>
       <Space style={{ width: '100%', justifyContent: 'space-between', marginBottom: 16 }}>
         <Typography.Title level={4} style={{ margin: 0 }}>
-          Members {members.length > 0 && `(${members.length})`}
+          {t('members.title')} {members.length > 0 && `(${members.length})`}
         </Typography.Title>
         {isAdmin && (
           <Button
@@ -189,13 +191,13 @@ export default function MembersPage() {
               setAddOpen(true);
             }}
           >
-            Add member
+            {t('members.addMember')}
           </Button>
         )}
       </Space>
 
       {!isAdmin && (
-        <Typography.Paragraph type="secondary">Read-only view — only admins can manage members.</Typography.Paragraph>
+        <Typography.Paragraph type="secondary">{t('members.readOnlyNote')}</Typography.Paragraph>
       )}
 
       <Spin spinning={loading}>
@@ -204,12 +206,12 @@ export default function MembersPage() {
           columns={columns}
           dataSource={members}
           pagination={false}
-          locale={{ emptyText: 'No members found.' }}
+          locale={{ emptyText: t('members.empty') }}
         />
       </Spin>
 
       <Modal
-        title="Add member"
+        title={t('members.addMember')}
         open={addOpen}
         onOk={() => void handleAdd()}
         confirmLoading={adding}
@@ -217,10 +219,10 @@ export default function MembersPage() {
           setAddOpen(false);
           form.resetFields();
         }}
-        okText="Add"
+        okText={t('common.add')}
       >
         <Typography.Paragraph type="secondary" style={{ marginTop: 0 }}>
-          The user must already have a TaskForge account. Enter their email address.
+          {t('members.modalNote')}
         </Typography.Paragraph>
         {addError && (
           <Alert
@@ -235,16 +237,16 @@ export default function MembersPage() {
         <Form form={form} layout="vertical" initialValues={{ role: 'Member' }}>
           <Form.Item
             name="email"
-            label="Email"
+            label={t('common.email')}
             rules={[
-              { required: true, message: 'Email is required.' },
-              { type: 'email', message: 'Enter a valid email address.' },
+              { required: true, message: t('auth.emailRequired') },
+              { type: 'email', message: t('auth.emailInvalid') },
             ]}
           >
-            <Input placeholder="user@example.com" />
+            <Input placeholder={t('members.emailPlaceholder')} />
           </Form.Item>
-          <Form.Item name="role" label="Role">
-            <Select options={ROLES.map((role) => ({ value: role, label: role }))} />
+          <Form.Item name="role" label={t('common.role')}>
+            <Select options={ROLES.map((role) => ({ value: role, label: t(`role.${role}`) }))} />
           </Form.Item>
         </Form>
       </Modal>

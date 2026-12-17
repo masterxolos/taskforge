@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import {
   Avatar,
   Button,
@@ -26,6 +27,7 @@ import {
   PictureOutlined,
   PlusOutlined,
   ProjectOutlined,
+  SettingOutlined,
   SunOutlined,
   TableOutlined,
   TeamOutlined,
@@ -40,19 +42,22 @@ import { initials } from '../utils/labels';
 
 const { Sider, Header, Content } = Layout;
 
-const MENU_ITEMS = [
-  { key: '/dashboard', icon: <DashboardOutlined />, label: 'Dashboard' },
-  { key: '/projects', icon: <ProjectOutlined />, label: 'Projects' },
-  { key: '/board', icon: <TableOutlined />, label: 'Board' },
-  { key: '/calendar', icon: <CalendarOutlined />, label: 'Calendar' },
-  { key: '/activity', icon: <HistoryOutlined />, label: 'Activity' },
-  { key: '/members', icon: <TeamOutlined />, label: 'Members' },
-  { key: '/api-mcp', icon: <ApiOutlined />, label: 'API & MCP' },
+/** Kenar çubuğu menü tanımları (etiketler i18n anahtarıyla component içinde çözülür). */
+const MENU_ITEMS: { key: string; icon: ReactNode; labelKey: string }[] = [
+  { key: '/dashboard', icon: <DashboardOutlined />, labelKey: 'nav.dashboard' },
+  { key: '/projects', icon: <ProjectOutlined />, labelKey: 'nav.projects' },
+  { key: '/board', icon: <TableOutlined />, labelKey: 'nav.board' },
+  { key: '/calendar', icon: <CalendarOutlined />, labelKey: 'nav.calendar' },
+  { key: '/activity', icon: <HistoryOutlined />, labelKey: 'nav.activity' },
+  { key: '/members', icon: <TeamOutlined />, labelKey: 'nav.members' },
+  { key: '/api-mcp', icon: <ApiOutlined />, labelKey: 'nav.apiMcp' },
+  { key: '/settings', icon: <SettingOutlined />, labelKey: 'nav.settings' },
 ];
 
 export default function AppLayout() {
   const navigate = useNavigate();
   const location = useLocation();
+  const { t } = useTranslation();
   const { user, logout, updateUser } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const { workspaces, selectedId, selectWorkspace, loading, error, refresh, createWorkspace } = useWorkspaces();
@@ -71,7 +76,7 @@ export default function AppLayout() {
       const values = await form.validateFields();
       setCreating(true);
       await createWorkspace(values.name.trim(), values.description?.trim() || undefined);
-      message.success('Workspace created');
+      message.success(t('layout.workspaceCreated'));
       setCreateOpen(false);
       form.resetFields();
     } catch (err) {
@@ -85,14 +90,14 @@ export default function AppLayout() {
     {
       key: 'picture',
       icon: <PictureOutlined />,
-      label: user?.avatar ? 'Change / remove profile picture' : 'Add profile picture',
+      label: user?.avatar ? t('layout.changePicture') : t('layout.addPicture'),
       onClick: () => setProfileOpen(true),
     },
     { type: 'divider' as const },
     {
       key: 'logout',
       icon: <LogoutOutlined />,
-      label: 'Log out',
+      label: t('layout.logout'),
       onClick: () => {
         logout();
         navigate('/login');
@@ -104,21 +109,21 @@ export default function AppLayout() {
   if (loading) {
     body = (
       <div style={{ display: 'flex', justifyContent: 'center', padding: 80 }}>
-        <Spin size="large" tip="Loading workspaces…" />
+        <Spin size="large" tip={t('layout.loadingWorkspaces')} />
       </div>
     );
   } else if (error && workspaces.length === 0) {
     body = (
       <Empty description={error}>
-        <Button onClick={() => void refresh()}>Retry</Button>
+        <Button onClick={() => void refresh()}>{t('common.retry')}</Button>
       </Empty>
     );
   } else if (workspaces.length === 0) {
     body = (
       <div style={{ display: 'flex', justifyContent: 'center', padding: 80 }}>
-        <Empty description="You are not a member of any workspace yet.">
+        <Empty description={t('layout.noWorkspaces')}>
           <Button type="primary" icon={<PlusOutlined />} onClick={() => setCreateOpen(true)}>
-            Create workspace
+            {t('layout.createWorkspace')}
           </Button>
         </Empty>
       </div>
@@ -158,7 +163,7 @@ export default function AppLayout() {
           theme={theme === 'dark' ? 'dark' : 'light'}
           mode="inline"
           selectedKeys={[selectedKey]}
-          items={MENU_ITEMS}
+          items={MENU_ITEMS.map((item) => ({ key: item.key, icon: item.icon, label: t(item.labelKey) }))}
           onClick={({ key }) => navigate(key)}
         />
       </Sider>
@@ -179,7 +184,7 @@ export default function AppLayout() {
             <Select
               aria-label="Workspace"
               style={{ minWidth: 180 }}
-              placeholder="Select workspace"
+              placeholder={t('layout.selectWorkspace')}
               value={selectedId}
               onChange={(value: number) => selectWorkspace(value)}
               options={workspaces.map((w) => ({ value: w.id, label: w.name }))}
@@ -187,8 +192,8 @@ export default function AppLayout() {
             <Button
               type="text"
               icon={<PlusOutlined />}
-              aria-label="Create workspace"
-              title="Create workspace"
+              aria-label={t('layout.createWorkspace')}
+              title={t('layout.createWorkspace')}
               onClick={() => {
                 form.resetFields();
                 setCreateOpen(true);
@@ -201,7 +206,7 @@ export default function AppLayout() {
               type="text"
               icon={theme === 'dark' ? <SunOutlined /> : <MoonOutlined />}
               onClick={toggleTheme}
-              aria-label="Toggle theme"
+              aria-label={t('layout.toggleTheme')}
             />
             <Dropdown menu={{ items: userMenuItems }} trigger={['click']}>
               <Space style={{ cursor: 'pointer' }}>
@@ -220,7 +225,7 @@ export default function AppLayout() {
       </Layout>
 
       <Modal
-        title="Create workspace"
+        title={t('layout.createWorkspace')}
         open={createOpen}
         onOk={() => void handleCreateWorkspace()}
         confirmLoading={creating}
@@ -228,18 +233,18 @@ export default function AppLayout() {
           setCreateOpen(false);
           form.resetFields();
         }}
-        okText="Create"
+        okText={t('common.create')}
       >
         <Form form={form} layout="vertical" initialValues={{ name: 'my first project' }}>
           <Form.Item
             name="name"
-            label="Name"
-            rules={[{ required: true, message: 'Workspace name is required.' }]}
+            label={t('common.name')}
+            rules={[{ required: true, message: t('layout.workspaceNameRequired') }]}
           >
-            <Input placeholder="e.g. Product Team" maxLength={100} />
+            <Input placeholder={t('layout.workspaceNamePlaceholder')} maxLength={100} />
           </Form.Item>
-          <Form.Item name="description" label="Description">
-            <Input.TextArea rows={3} maxLength={500} placeholder="Optional" />
+          <Form.Item name="description" label={t('common.description')}>
+            <Input.TextArea rows={3} maxLength={500} placeholder={t('common.optional')} />
           </Form.Item>
         </Form>
       </Modal>

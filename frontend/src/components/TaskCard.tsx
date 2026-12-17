@@ -1,5 +1,6 @@
 import { Avatar, Progress, Tag, Tooltip } from 'antd';
 import { CalendarOutlined } from '@ant-design/icons';
+import { useTranslation } from 'react-i18next';
 import type { TaskListDto } from '../api/types';
 import { formatDueDate, isOverdue } from '../utils/dates';
 import { initials } from '../utils/labels';
@@ -12,6 +13,7 @@ export interface TaskCardProps {
 
 /** Kanban card: title, priority badge, tags, assignee avatar, due date, subtask progress. */
 export default function TaskCard({ task, onClick }: TaskCardProps) {
+  const { t } = useTranslation();
   const overdue = isOverdue(task.dueDate) && task.status !== 'Done';
   const subtaskPercent =
     task.subtaskTotal > 0 ? Math.round((task.subtaskCompleted / task.subtaskTotal) * 100) : 0;
@@ -65,7 +67,7 @@ export default function TaskCard({ task, onClick }: TaskCardProps) {
             </Tooltip>
           ) : (
             <span data-testid="unassigned" style={{ fontSize: 11, color: 'rgba(128,128,128,0.8)' }}>
-              Unassigned
+              {t('common.unassigned')}
             </span>
           )}
           {task.dueDate && (

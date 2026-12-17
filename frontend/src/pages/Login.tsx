@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { Alert, Button, Card, Form, Input, Typography, message } from 'antd';
 import { LockOutlined, MailOutlined, ProjectOutlined } from '@ant-design/icons';
 import { useAuth } from '../context/AuthContext';
@@ -7,6 +8,7 @@ import { extractErrorMessage } from '../api/errors';
 
 export default function LoginPage() {
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const { login } = useAuth();
   const [submitting, setSubmitting] = useState(false);
   const [form] = Form.useForm<{ email: string; password: string }>();
@@ -15,7 +17,7 @@ export default function LoginPage() {
     setSubmitting(true);
     try {
       await login(values.email.trim(), values.password);
-      message.success('Welcome back!');
+      message.success(t('auth.welcomeBack'));
       navigate('/dashboard', { replace: true });
     } catch (err) {
       message.error(extractErrorMessage(err));
@@ -41,14 +43,14 @@ export default function LoginPage() {
           <Typography.Title level={3} style={{ margin: '8px 0 0' }}>
             TaskForge
           </Typography.Title>
-          <Typography.Text type="secondary">Sign in to your account</Typography.Text>
+          <Typography.Text type="secondary">{t('auth.signInSubtitle')}</Typography.Text>
         </div>
 
         <Alert
           type="info"
           showIcon
           style={{ marginBottom: 16 }}
-          message="Demo account"
+          message={t('auth.demoAccount')}
           description={
             <span data-testid="demo-hint">
               demo@taskforge.dev / Demo1234!
@@ -59,10 +61,10 @@ export default function LoginPage() {
         <Form form={form} layout="vertical" onFinish={handleSubmit} requiredMark={false}>
           <Form.Item
             name="email"
-            label="Email"
+            label={t('common.email')}
             rules={[
-              { required: true, message: 'Email is required.' },
-              { type: 'email', message: 'Enter a valid email address.' },
+              { required: true, message: t('auth.emailRequired') },
+              { type: 'email', message: t('auth.emailInvalid') },
             ]}
           >
             <Input prefix={<MailOutlined />} placeholder="you@example.com" autoComplete="email" />
@@ -70,10 +72,10 @@ export default function LoginPage() {
 
           <Form.Item
             name="password"
-            label="Password"
+            label={t('common.password')}
             rules={[
-              { required: true, message: 'Password is required.' },
-              { min: 8, message: 'Password must be at least 8 characters.' },
+              { required: true, message: t('auth.passwordRequired') },
+              { min: 8, message: t('auth.passwordMin') },
             ]}
           >
             <Input.Password prefix={<LockOutlined />} placeholder="••••••••" autoComplete="current-password" />
@@ -81,13 +83,13 @@ export default function LoginPage() {
 
           <Form.Item>
             <Button type="primary" htmlType="submit" block loading={submitting}>
-              Sign in
+              {t('auth.signIn')}
             </Button>
           </Form.Item>
         </Form>
 
         <Typography.Text type="secondary">
-          Don&apos;t have an account? <Link to="/register">Create one</Link>
+          {t('auth.noAccount')} <Link to="/register">{t('auth.createOne')}</Link>
         </Typography.Text>
       </Card>
     </div>

@@ -1,3 +1,4 @@
+using System.Text;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -116,6 +117,74 @@ public class ProjectsController : ControllerBase
         _db.Projects.Remove(project);
         await _db.SaveChangesAsync();
         return NoContent();
+    }
+
+    /// <summary>
+    /// Proje görevlerini dışa aktarır: format=csv (düz tablo, Jira/Trello uyumlu kolonlar)
+    /// veya format=json (alt görevler, etiketler, bağımlılıklar ve yorumlarla tam yapı).
+    /// </summary>
+    [HttpGet("{id:int}/export")]
+    public async Task<IActionResult> Export(int id, [FromQuery] string format = "csv")
+    {
+        var userId = CurrentUser.GetId(User);
+        var project = await _db.Projects.AsNoTracking().FirstOrDefaultAsync(p => p.Id == id);
+        if (project is null) throw new NotFoundException("Project not found.");
+        await _access.EnsureMemberAsync(userId, project.WorkspaceId);
+
+        var tasks = await _db.Tasks.AsNoTracking()
+            .Where(t => t.ProjectId == id)
+            .OrderBy(t => t.OrderIndex).ThenBy(t => t.Id)
+            .Select(t => new
+            {
+                t.Id, t.Title, t.Description, t.Status, t.Priority, t.DueDate, t.CreatedAt, t.UpdatedAt,
+                AssigneeName = t.Assignee != null ? t.Assignee.DisplayName : null,
+                Tags = t.Tags.Select(tt => tt.Tag.Name).ToList(),
+                Subtasks = t.Subtasks.OrderBy(s => s.Id)
+                    .Select(s => new { s.Title, s.IsCompleted }).ToList(),
+                Dependencies = t.Dependencies.Select(d => new { d.DependsOnTaskId, DependsOnTitle = d.DependsOnTask.Title }).ToList(),
+                Comments = t.Comments.OrderByDescending(c => c.CreatedAt)
+                    .Select(c => new { AuthorName = c.Author.DisplayName, c.Content, c.CreatedAt }).ToList(),
+            })
+            .ToListAsync();
+
+        var safeName = string.Join('_', project.Name.Split(Path.GetInvalidFileNameChars()));
+        if (string.Equals(format, "json", StringComparison.OrdinalIgnoreCase))
+        {
+            var json = System.Text.Json.JsonSerializer.Serialize(new
+            {
+                project = new { project.Id, project.Name, project.Description, project.Color },
+                exportedAt = DateTime.UtcNow,
+                tasks,
+            }, new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web)
+            {
+                WriteIndented = true,
+                Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter() },
+            });
+
+            return File(Encoding.UTF8.GetBytes(json), "application/json", $"{safeName}-{id}-export.json");
+        }
+
+        // CSV: bir satır = bir görev; alt görevler/bağımlılıklar/yorumlar hücre içinde birleştirilir.
+        var sb = new StringBuilder();
+        sb.AppendLine(CsvParser.FormatRow(["Id", "Title", "Description", "Status", "Priority", "Assignee",
+            "Labels", "Due Date", "Created At", "Updated At", "Subtasks", "Dependencies", "Comments"]));
+
+        foreach (var t in tasks)
+        {
+            var subtasks = string.Join(" | ", t.Subtasks.Select(s => $"{s.Title} [{(s.IsCompleted ? "x" : " ")}]"));
+            var deps = string.Join(" | ", t.Dependencies.Select(d => $"#{d.DependsOnTaskId} {d.DependsOnTitle}"));
+            var comments = string.Join(" | ", t.Comments.Select(c => $"{c.AuthorName}: {c.Content}"));
+
+            sb.AppendLine(CsvParser.FormatRow([
+                t.Id.ToString(), t.Title, t.Description, t.Status.ToString(), t.Priority.ToString(),
+                t.AssigneeName, string.Join(", ", t.Tags),
+                t.DueDate?.ToString("yyyy-MM-dd"),
+                t.CreatedAt.ToString("yyyy-MM-dd HH:mm:ss"), t.UpdatedAt.ToString("yyyy-MM-dd HH:mm:ss"),
+                subtasks, deps, comments,
+            ]));
+        }
+
+        return File(Encoding.UTF8.GetBytes(sb.ToString()), "text/csv", $"{safeName}-{id}-export.csv");
     }
 
     private async Task<ProjectDto?> GetProjectDtoAsync(int projectId) =>

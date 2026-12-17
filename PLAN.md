@@ -80,8 +80,12 @@ PUT/DELETE /api/subtasks/{id}
 POST   /api/tasks/{id}/dependencies { dependsOnTaskId }   DELETE /api/dependencies/{id}
 GET/POST  /api/tasks/{id}/comments                 DELETE /api/comments/{id}
 GET    /api/tags?workspaceId=                      POST /api/tags
+POST   /api/tags/resolve                           → adları çözer (var olanı eşleştirir, yenisini oluşturur)
 GET    /api/workspaces/{id}/activity?page&pageSize
 GET    /api/dashboard/stats?workspaceId=           → durum/priorite dağılımı, gecikmiş, yaklaşan deadline'lar, proje ilerlemeleri, son aktiviteler
+GET    /api/projects/{id}/export?format=csv|json   → proje görevlerini dışa aktar (CSV düz tablo / JSON tam yapı; üye-only)
+POST   /api/import/preview                         → CSV analiz: kaynak algılama (Jira/Trello/Linear/Asana/Generic), kolon eşlemesi, örnek satırlar, uyarılar
+POST   /api/import                                 → hedef projeye içe aktarma (Admin/Member; max 500 satır)
 ```
 
 Tüm listelerde pagination: `{ items, totalCount, page, pageSize, totalPages }`. Hatalar RFC7807 ProblemDetails + doğrulama hataları 400 `errors` dictionary.
@@ -96,6 +100,8 @@ Tüm listelerde pagination: `{ items, totalCount, page, pageSize, totalPages }`.
 - **Activity** — workspace aktivite akışı (pagination)
 - **Members** — üye listesi, davet (email ile mevcut kullanıcı ekleme), rol değiştirme, çıkarma (Admin)
 - **Projects** — proje kartları, oluşturma/düzenleme
+- **Settings** (`/settings`) — dil seçici (EN/TR/ES/DE), proje dışa aktarma (CSV/JSON indirme), Jira/Trello/Linear/Asana CSV içe aktarma (dosya yükle → önizleme: algılanan kaynak + kolon eşlemesi + örnek satırlar + uyarılar → içe aktar → sonuç özeti)
+- **i18n** — i18next/react-i18next; ilk girişte tarayıcı dili algılanır ve localStorage'a kaydedilir (`taskforge_lang`), sonra Ayarlar'dan değiştirilebilir; antd ConfigProvider locale + dayjs yerelleşmesi dile bağlı
 - Layout: sol sidebar (workspace seçici + navigasyon), üst bar (kullanıcı menüsü, dark/light toggle)
 - Dark/light mode: antd ConfigProvider theme algorithm + localStorage kalıcılığı
 
@@ -163,6 +169,14 @@ utils (tarih biçimleme, öncelik/durum renk+etiketleri, sayfalama helper), api 
 - [x] Profil fotoğrafı: base64 data URL `Users.Avatar` kolonunda (SQLite ALTER TABLE migrasyonu ile mevcut DB'ye eklenir); header avatar + modal yükleme/kaldırma; `/auth/me/avatar` ucu; açılışta `/auth/me` senkronu
 - [x] Testler: backend **83/83** (+8: avatar 5, tag resolve 3), frontend **54/54**
 
+### Faz 7 — Dışa/içe aktarma + çoklu dil (EN/TR/ES/DE)
+- [x] **Export**: `GET /api/projects/{id}/export?format=csv|json` — CSV'de alt görevler/bağımlılıklar/yorumlar hücre içinde birleştirilir (`[x]`/`[ ]` işaretleri); JSON tam yapı (camelCase + string enum'lar); Content-Disposition dosya adı; üye-only (üye olmayan 404)
+- [x] **Import**: `POST /api/import/preview` + `POST /api/import` — RFC 4180 CSV parser (bağımlılıksız, `Services/CsvParser.cs`); başlık imzalarından kaynak algılama (Jira/Trello/Linear/Asana/Generic); kolon eşleme aday listeleri + prefix fallback; durum/priorite anahtar-kelime sezgileri; çoklu tarih formatları; atanan kişi workspace üyeleriyle case-insensitive eşleşme (eşleşmeyenler sayılır, görev yine oluşturulur); etiketler idempotent resolve (`ITagService.ResolveAsync`); max 500 satır / ~2 MB; aktivite log'u `TaskImported`
+- [x] **Frontend Settings sayfası** (`/settings` + sidebar menüsü): dil kartı, export kartı (proje seçici + CSV/JSON blob indirme), import kartı (Upload.Dragger → önizleme tablosu/eşleme/uyarılar → sonuç özeti)
+- [x] **i18n altyapısı**: i18next + react-i18next; `src/i18n/index.ts` (tarayıcı dili algılama → ilk açılışta KAYDETME, fallback EN); 4 yerel dosya (en/tr/es/de — tr/es/de çeviri alt-ajanlarıyla üretildi, anahtar yapısı birebir aynı doğrulandı); tüm sayfa/bileşenler `useTranslation()` ile kaplandı; labels.ts'te sabit metinler → i18n anahtarları (renkler kodda kaldı); antd locale + dayjs locale dil değişimine bağlı
+- [x] Testler: backend **126/126** (+43: CsvParser, eşleme sezgileri, export CSV/JSON yapısı ve kaçışlar, Jira import uçtan uca, preview kaynak algılama, yetki 401/403/404), frontend **75/75** (+21: i18n algılama/kalıcılık, fileNameFromDisposition/exportProject/triggerDownload, Settings sayfası dil+export+import akışları)
+- [x] `tsc --noEmit` + `npm run build` yeşil; canlı tarayıcı doğrulaması (dil değiştirme, export indirme, import önizleme/çalıştırma)
+
 ## 9. Teknik Kararlar
 
 1. **SQLite + EnsureCreated**: Migration aracı (dotnet-ef global tool) gerektirmez; şema modelden üretilir, indexler OnModelCreating'de tanımlı. Demo amaçlı yeterli.
@@ -182,3 +196,6 @@ utils (tarih biçimleme, öncelik/durum renk+etiketleri, sayfalama helper), api 
 15. **OpenAPI built-in + Swagger UI**: .NET 9+'ın yerel `AddOpenApi`/`MapOpenApi` desteği şemayı üretir (`Microsoft.AspNetCore.OpenApi` paketi); UI için Swashbuckle.AspNetCore.SwaggerUi (assets lokal servis edilir, CDN gerektirmez).
 16. **MCP stateless JSON-RPC**: Her `POST /mcp` bağımsız işlenir (session id/SSE yok) — ölçekleme ve test kolaylığı; MCP spec'in notification'ları için 202 Accepted döner. Yetkilendirme REST ile aynı JWT akışıdır; araçlar `IWorkspaceAccessService` rol kurallarına saygı duyar, hata durumları JSON-RPC `isError: true` ile döner (HTTP 500 değil).
 17. **MCP araç uygulamaları controller'ları tekrarlamaz**: aynı servisler (`ITaskOperationsService`, `IActivityLogService`) kullanılır; aktivite logları MCP üzerinden yapılan değişikliklerde de yazılır.
+18. **CSV parser el yazımı (RFC 4180)**: tırnaklı alanlar, kaçışlanmış çift tırnak, CRLF/LF satır sonları desteklenir; harici NuGet bağımlılığı eklenmez. Import'ta kaynak algılama başlık imzalarından yapılır (ör. "issue key" → Jira), eşleme aday kolon listeleriyle çözülür — kullanıcıdan manuel eşleme istenmez, yalnızca önizleme gösterilir.
+19. **Import'ta hata toleransı**: tek satırdaki sorun (örn. eşleşmeyen atanan kişi) tüm içe aktarmayı durdurmaz; satır atlanır/sayılır ve sonuç özetinde raporlanır. Max 500 satır + ~2 MB içerik sınırı bellek koruması için.
+20. **i18n'de EN taban dil**: mevcut tüm UI metinleri İngilizce olduğu için en.json kaynak dosyası olarak yazıldı; tr/es/de alt-ajanlarla çevrildi ve anahtar yapısı birebir doğrulandı (eksik/fazla anahtar testle engellenir). Dil tercihi localStorage'da (`taskforge_lang`); ilk açılışta tarayıcı dili algılanıp kaydedilir, desteklenmeyen dilde EN'e düşülür (fallback KAYDEDİLMEZ — sonraki açılışta yeniden denenir).

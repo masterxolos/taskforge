@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import {
   Button,
   Card,
@@ -31,6 +32,7 @@ interface ProjectFormValues {
 
 export default function ProjectsPage() {
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const { selectedId, selectedWorkspace } = useWorkspaces();
   const [projects, setProjects] = useState<ProjectDto[]>([]);
   const [loading, setLoading] = useState(true);
@@ -89,7 +91,7 @@ export default function ProjectsPage() {
           description: values.description?.trim() || null,
           color: colorValue,
         });
-        message.success('Project updated');
+        message.success(t('projects.updated'));
       } else {
         await projectsApi.createProject({
           workspaceId: selectedId,
@@ -97,7 +99,7 @@ export default function ProjectsPage() {
           description: values.description?.trim() || null,
           color: colorValue,
         });
-        message.success('Project created');
+        message.success(t('projects.created'));
       }
       setModalOpen(false);
       await load();
@@ -111,7 +113,7 @@ export default function ProjectsPage() {
   const handleDelete = async (project: ProjectDto) => {
     try {
       await projectsApi.deleteProject(project.id);
-      message.success('Project deleted');
+      message.success(t('projects.deleted'));
       await load();
     } catch (err) {
       message.error(extractErrorMessage(err));
@@ -130,20 +132,20 @@ export default function ProjectsPage() {
     <div>
       <Space style={{ width: '100%', justifyContent: 'space-between', marginBottom: 16 }}>
         <Typography.Title level={4} style={{ margin: 0 }}>
-          Projects
+          {t('projects.title')}
         </Typography.Title>
         {canWrite && (
           <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
-            New project
+            {t('projects.newProject')}
           </Button>
         )}
       </Space>
 
       {projects.length === 0 ? (
-        <Empty description="No projects in this workspace yet.">
+        <Empty description={t('projects.emptyState')}>
           {canWrite && (
             <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
-              Create project
+              {t('projects.createProject')}
             </Button>
           )}
         </Empty>
@@ -171,9 +173,9 @@ export default function ProjectsPage() {
                             ? [
                                 <Popconfirm
                                   key="delete"
-                                  title={`Delete "${project.name}"?`}
-                                  description="All tasks in this project will be deleted."
-                                  okText="Delete"
+                                  title={t('projects.deleteConfirm', { name: project.name })}
+                                  description={t('projects.deleteWarning')}
+                                  okText={t('common.delete')}
                                   okButtonProps={{ danger: true }}
                                   onConfirm={(e) => {
                                     e?.stopPropagation();
@@ -211,10 +213,10 @@ export default function ProjectsPage() {
                           ellipsis={{ rows: 2 }}
                           style={{ minHeight: 40, marginBottom: 8 }}
                         >
-                          {project.description || 'No description'}
+                          {project.description || t('projects.noDescription')}
                         </Typography.Paragraph>
                         <Typography.Text style={{ fontSize: 12 }}>
-                          {project.doneTasks}/{project.totalTasks} tasks done
+                          {t('projects.tasksDone', { done: project.doneTasks, total: project.totalTasks })}
                         </Typography.Text>
                         <Progress percent={percent} size="small" />
                       </div>
@@ -228,31 +230,31 @@ export default function ProjectsPage() {
       )}
 
       <Modal
-        title={editing ? 'Edit project' : 'New project'}
+        title={editing ? t('projects.editProject') : t('projects.newProject')}
         open={modalOpen}
         onOk={() => void handleSave()}
         confirmLoading={saving}
         onCancel={() => setModalOpen(false)}
-        okText={editing ? 'Save' : 'Create'}
+        okText={editing ? t('common.save') : t('common.create')}
       >
         <Form form={form} layout="vertical">
           <Form.Item
             name="name"
-            label="Name"
-            rules={[{ required: true, message: 'Project name is required.' }]}
+            label={t('common.name')}
+            rules={[{ required: true, message: t('projects.projectNameRequired') }]}
           >
-            <Input maxLength={150} placeholder="e.g. Website Redesign" />
+            <Input maxLength={150} placeholder={t('projects.namePlaceholder')} />
           </Form.Item>
-          <Form.Item name="description" label="Description">
-            <Input.TextArea rows={3} maxLength={2000} placeholder="Optional" />
+          <Form.Item name="description" label={t('common.description')}>
+            <Input.TextArea rows={3} maxLength={2000} placeholder={t('common.optional')} />
           </Form.Item>
-          <Form.Item label="Color">
+          <Form.Item label={t('common.color')}>
             <Space align="center">
               {PRESET_COLORS.map((color) => (
                 <span
                   key={color}
                   role="button"
-                  aria-label={`Pick color ${color}`}
+                  aria-label={t('projects.pickColor', { color })}
                   onClick={() => setColor(color)}
                   style={{
                     display: 'inline-block',

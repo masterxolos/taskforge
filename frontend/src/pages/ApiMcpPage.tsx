@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Alert, Button, Card, Col, Row, Space, Tag, Typography, message } from 'antd';
 import {
   ApiOutlined,
@@ -11,19 +12,20 @@ import { getToken } from '../api/client';
 
 const { Title, Paragraph, Text, Link } = Typography;
 
-/** MCP sunucusunun sunduğu araçlar (backend McpEndpoint ile birebir aynı). */
-const TOOLS: { name: string; desc: string }[] = [
-  { name: 'list_workspaces', desc: "Kullanıcının üye olduğu workspace'leri listeler." },
-  { name: 'list_projects', desc: 'Workspace projelerini görev sayılarıyla listeler.' },
-  { name: 'list_tasks', desc: 'Görevleri durum/arama filtresiyle listeler (max 50).' },
-  { name: 'get_task', desc: 'Görev detayını etiketler, alt görevler, bağımlılıklar ve yorumlarla döner.' },
-  { name: 'create_task', desc: 'Projeye yeni görev ekler (Todo kolonunun sonuna).' },
-  { name: 'move_task', desc: 'Görevi kanban kolonuna/ikonumuna taşır.' },
-  { name: 'add_comment', desc: 'Göreve yorum ekler.' },
-  { name: 'dashboard_stats', desc: 'Workspace istatistiklerini döner (durum/priorite, gecikmiş/yaklaşan).' },
+/** MCP sunucusunun sunduğu araçlar (backend McpEndpoint ile birebir aynı); açıklamalar i18n'de. */
+const TOOLS: { name: string; descKey: string }[] = [
+  { name: 'list_workspaces', descKey: 'apiMcp.toolListWorkspaces' },
+  { name: 'list_projects', descKey: 'apiMcp.toolListProjects' },
+  { name: 'list_tasks', descKey: 'apiMcp.toolListTasks' },
+  { name: 'get_task', descKey: 'apiMcp.toolGetTask' },
+  { name: 'create_task', descKey: 'apiMcp.toolCreateTask' },
+  { name: 'move_task', descKey: 'apiMcp.toolMoveTask' },
+  { name: 'add_comment', descKey: 'apiMcp.toolAddComment' },
+  { name: 'dashboard_stats', descKey: 'apiMcp.toolDashboardStats' },
 ];
 
 export default function ApiMcpPage() {
+  const { t } = useTranslation();
   const token = getToken();
   const backendOrigin = `${window.location.protocol}//${window.location.hostname}:5080`;
   const mcpUrl = `${backendOrigin}/mcp`;
@@ -66,9 +68,9 @@ export default function ApiMcpPage() {
   const copy = async (text: string, label: string) => {
     try {
       await navigator.clipboard.writeText(text);
-      message.success(`${label} panoya kopyalandı`);
+      message.success(t('apiMcp.copiedToClipboard', { label }));
     } catch {
-      message.error('Kopyalama başarısız oldu');
+      message.error(t('apiMcp.copyFailed'));
     }
   };
 
@@ -84,11 +86,11 @@ export default function ApiMcpPage() {
         },
         body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }),
       });
-      if (!response.ok) throw new Error(`Sunucu HTTP ${response.status} döndü`);
+      if (!response.ok) throw new Error(t('apiMcp.serverReturned', { status: response.status }));
       const data = (await response.json()) as { result?: { tools?: unknown[] } };
-      setTestResult({ ok: true, text: `Bağlantı başarılı — sunucu ${data.result?.tools?.length ?? 0} araç bildirdi.` });
+      setTestResult({ ok: true, text: t('apiMcp.connectionOk', { count: data.result?.tools?.length ?? 0 }) });
     } catch (err) {
-      setTestResult({ ok: false, text: err instanceof Error ? err.message : 'Bağlantı kurulamadı' });
+      setTestResult({ ok: false, text: err instanceof Error ? err.message : t('apiMcp.connectionFailed') });
     } finally {
       setTesting(false);
     }
@@ -97,30 +99,27 @@ export default function ApiMcpPage() {
   return (
     <div style={{ maxWidth: 1100 }}>
       <Title level={3}>
-        <ApiOutlined /> API &amp; MCP
+        <ApiOutlined /> {t('apiMcp.title')}
       </Title>
-      <Paragraph type="secondary">
-        TaskForge hem REST API hem de MCP (Model Context Protocol) sunucusu sağlar. Aşağıdaki bağlantılar ve
-        yapılandırmalar Claude ile OpenAI Codex entegrasyonu için hazırdır.
-      </Paragraph>
+      <Paragraph type="secondary">{t('apiMcp.intro')}</Paragraph>
 
       {!token && (
         <Alert
           type="warning"
           showIcon
           style={{ marginBottom: 16 }}
-          message="Aktif oturum token'ı bulunamadı."
-          description="Yapılandırmaya gömülecek token için yeniden giriş yapın."
+          message={t('apiMcp.noTokenTitle')}
+          description={t('apiMcp.noTokenDesc')}
         />
       )}
 
       <Row gutter={[16, 16]}>
         {/* ---------- REST API ---------- */}
         <Col xs={24} lg={10}>
-          <Card title="REST API (OpenAPI)" extra={<BookOutlined />} style={{ height: '100%' }}>
+          <Card title={t('apiMcp.restCardTitle')} extra={<BookOutlined />} style={{ height: '100%' }}>
             <Space direction="vertical" size="middle" style={{ width: '100%' }}>
               <div>
-                <Text type="secondary">Base URL</Text>
+                <Text type="secondary">{t('apiMcp.baseUrl')}</Text>
                 <pre
                   style={{
                     margin: '4px 0 0',
@@ -135,16 +134,15 @@ export default function ApiMcpPage() {
 
               <Space wrap>
                 <Button type="primary" icon={<LinkOutlined />} onClick={() => window.open(docsUrl, '_blank')}>
-                  Swagger UI'ı aç
+                  {t('apiMcp.openSwagger')}
                 </Button>
                 <Button icon={<CopyOutlined />} onClick={() => void copy(openApiUrl, 'OpenAPI JSON URL')}>
-                  OpenAPI JSON'u kopyala
+                  {t('apiMcp.copyOpenApi')}
                 </Button>
               </Space>
 
               <Paragraph type="secondary" style={{ marginBottom: 0 }}>
-                Tüm uçlar JWT korumalıdır (<Text code>Authorization: Bearer &lt;token&gt;</Text>). Etkileşimli
-                deneme için Swagger UI'ı kullanın; makine okunur şema:{' '}
+                {t('apiMcp.jwtNote')}{' '}
                 <Link href={openApiUrl} target="_blank">
                   /openapi/v1.json
                 </Link>
@@ -155,10 +153,10 @@ export default function ApiMcpPage() {
 
         {/* ---------- MCP Server ---------- */}
         <Col xs={24} lg={14}>
-          <Card title="MCP Sunucusu" extra={<ThunderboltOutlined />} style={{ height: '100%' }}>
+          <Card title={t('apiMcp.mcpCardTitle')} extra={<ThunderboltOutlined />} style={{ height: '100%' }}>
             <Space direction="vertical" size="middle" style={{ width: '100%' }}>
               <div>
-                <Text type="secondary">Endpoint (Streamable HTTP, JSON-RPC 2.0)</Text>
+                <Text type="secondary">{t('apiMcp.endpointLabel')}</Text>
                 <pre
                   style={{
                     margin: '4px 0 0',
@@ -173,10 +171,10 @@ export default function ApiMcpPage() {
 
               <Space wrap>
                 <Button loading={testing} onClick={() => void testConnection()}>
-                  Bağlantıyı test et
+                  {t('apiMcp.testConnection')}
                 </Button>
                 <Button icon={<CopyOutlined />} onClick={() => void copy(mcpUrl, 'MCP URL')}>
-                  MCP URL'yi kopyala
+                  {t('apiMcp.copyMcpUrl')}
                 </Button>
               </Space>
 
@@ -185,7 +183,7 @@ export default function ApiMcpPage() {
               )}
 
               <div>
-                <Text strong>Claude'a ekleme</Text>
+                <Text strong>{t('apiMcp.addToClaude')}</Text>
                 <ol style={{ margin: '8px 0', paddingLeft: 20 }}>
                   <li>
                     <Button
@@ -194,29 +192,29 @@ export default function ApiMcpPage() {
                       style={{ padding: 0 }}
                       onClick={() => window.open('https://claude.ai', '_blank')}
                     >
-                      Claude'u aç
+                      {t('apiMcp.openClaude')}
                     </Button>{' '}
-                    → Settings → Connectors → <Text strong>Add custom connector</Text>
+                    {t('apiMcp.claudeStep1Suffix')}
                   </li>
                   <li>
-                    URL olarak <Text code copyable={{ text: mcpUrl }}>{mcpUrl}</Text> yapıştırın.
+                    <Text code copyable={{ text: mcpUrl }}>{mcpUrl}</Text> — {t('apiMcp.pasteAsUrl')}
                   </li>
                   <li>
-                    Auth yöntemi olarak <Text strong>Custom header</Text> seçin:{' '}
+                    {t('apiMcp.chooseCustomHeader')}{' '}
                     <Text code>Authorization</Text> ={' '}
                     <Text code copyable={{ text: token ? `Bearer ${token}` : '' }}>
                       Bearer {token ? `${token.slice(0, 12)}…` : '<token>'}
                     </Text>{' '}
-                    (tam değer için kopyala butonunu kullanın).
+                    {t('apiMcp.useCopyButton')}
                   </li>
                 </ol>
               </div>
 
               <div>
                 <Space style={{ marginBottom: 4 }}>
-                  <Text strong>Claude Desktop / diğer istemciler</Text>
+                  <Text strong>{t('apiMcp.desktopClients')}</Text>
                   <Button size="small" icon={<CopyOutlined />} onClick={() => void copy(desktopConfig, 'MCP config')}>
-                    Config'i kopyala
+                    {t('apiMcp.copyConfig')}
                   </Button>
                 </Space>
                 <pre
@@ -236,19 +234,15 @@ export default function ApiMcpPage() {
 
               <div>
                 <Space style={{ marginBottom: 4 }}>
-                  <Text strong>Codex (OpenAI) — ~/.codex/config.toml</Text>
+                  <Text strong>{t('apiMcp.codexTitle')}</Text>
                   <Button size="small" icon={<CopyOutlined />} onClick={() => void copy(codexConfig, 'Codex config')}>
-                    Config'i kopyala
+                    {t('apiMcp.copyConfig')}
                   </Button>
                 </Space>
                 <ol style={{ margin: '8px 0', paddingLeft: 20 }}>
-                  <li>
-                    <Text code>~/.codex/config.toml</Text> dosyasını açın (yoksa oluşturun).
-                  </li>
-                  <li>Aşağıdaki snippet'i ekleyin ve Codex'i yeniden başlatın.</li>
-                  <li>
-                    Doğrulama: terminalde <Text code>codex mcp list</Text> → taskforge görünmeli.
-                  </li>
+                  <li>{t('apiMcp.codexStep1')}</li>
+                  <li>{t('apiMcp.codexStep2')}</li>
+                  <li>{t('apiMcp.codexStep3')}</li>
                 </ol>
                 <pre
                   style={{
@@ -264,17 +258,15 @@ export default function ApiMcpPage() {
                   {codexConfig}
                 </pre>
                 <Paragraph type="secondary" style={{ margin: '8px 0 0', fontSize: 12 }}>
-                  Alternatif: token'ı config'e gömmek yerine ortam değişkeninden okumak isterseniz{' '}
-                  <Text code>[mcp_servers.taskforge]</Text> altına <Text code>bearer_token_env_var = "TASKFORGE_TOKEN"</Text>{' '}
-                  ekleyip token'ı ortam değişkeni olarak verin.
+                  {t('apiMcp.codexAlt')}
                 </Paragraph>
               </div>
 
               <Alert
                 type="info"
                 showIcon
-                message="Token notu"
-                description="Yapılandırmaya gömülen değer mevcut giriş JWT'inizdir; süresi dolduğunda yeniden giriş yapıp config'i güncelleyin."
+                message={t('apiMcp.tokenNoteTitle')}
+                description={t('apiMcp.tokenNoteDesc')}
               />
             </Space>
           </Card>
@@ -282,7 +274,7 @@ export default function ApiMcpPage() {
 
         {/* ---------- Araçlar ---------- */}
         <Col span={24}>
-          <Card title="MCP Araçları (8)" size="small">
+          <Card title={t('apiMcp.toolsTitle')} size="small">
             <Row gutter={[12, 12]}>
               {TOOLS.map((tool) => (
                 <Col xs={24} md={12} xl={8} key={tool.name}>
@@ -291,7 +283,7 @@ export default function ApiMcpPage() {
                       {tool.name}
                     </Tag>
                     <Text type="secondary" style={{ fontSize: 13 }}>
-                      {tool.desc}
+                      {t(tool.descKey)}
                     </Text>
                   </Space>
                 </Col>

@@ -10,6 +10,7 @@ import CalendarPage from './pages/CalendarPage';
 import ActivityPage from './pages/ActivityPage';
 import MembersPage from './pages/MembersPage';
 import ApiMcpPage from './pages/ApiMcpPage';
+import SettingsPage from './pages/Settings';
 import NotFoundPage from './pages/NotFound';
 import { WorkspaceProvider } from './context/WorkspaceContext';
 
@@ -35,6 +36,7 @@ export default function App() {
           <Route path="/activity" element={<ActivityPage />} />
           <Route path="/members" element={<MembersPage />} />
           <Route path="/api-mcp" element={<ApiMcpPage />} />
+          <Route path="/settings" element={<SettingsPage />} />
         </Route>
       </Route>
 

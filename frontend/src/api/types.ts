@@ -27,7 +27,8 @@ export type ActivityAction =
   | 'CommentAdded'
   | 'CommentDeleted'
   | 'TagCreated'
-  | 'TagDeleted';
+  | 'TagDeleted'
+  | 'TaskImported';
 
 export interface UserDto {
   id: number;
@@ -274,4 +275,41 @@ export interface DashboardStatsDto {
   tasksByPriority: Record<string, number>;
   projects: ProjectProgressDto[];
   recentActivity: ActivityLogDto[];
+}
+
+// ---------- Import (Jira/Trello/Linear/Asana CSV) ----------
+
+export type ImportSource = 'Jira' | 'Trello' | 'Linear' | 'Asana' | 'Generic';
+
+export interface ImportMappingDto {
+  title?: string | null;
+  description?: string | null;
+  status?: string | null;
+  priority?: string | null;
+  assignee?: string | null;
+  labels?: string | null;
+  dueDate?: string | null;
+}
+
+export interface ImportPreviewDto {
+  source: ImportSource;
+  mapping: ImportMappingDto;
+  rowCount: number;
+  sampleRows: Record<string, string>[];
+  warnings: string[];
+}
+
+export interface ImportRequestDto {
+  workspaceId: number;
+  projectId: number;
+  fileName?: string | null;
+  content: string;
+}
+
+export interface ImportResultDto {
+  created: number;
+  skipped: number;
+  unmatchedAssignees: number;
+  tagsCreated: number;
+  errors: string[];
 }

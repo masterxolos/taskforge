@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { Card, Col, Empty, List, Progress, Row, Spin, Statistic, Typography, message } from 'antd';
 import {
   CheckCircleOutlined,
@@ -11,10 +12,11 @@ import { getDashboardStats } from '../api/dashboard';
 import { extractErrorMessage } from '../api/errors';
 import type { DashboardStatsDto } from '../api/types';
 import { useWorkspaces } from '../context/WorkspaceContext';
-import { ACTIVITY_LABELS, PRIORITY_HEX, PRIORITY_META, STATUS_META, initials } from '../utils/labels';
+import { PRIORITY_HEX, initials } from '../utils/labels';
 import { fromNow } from '../utils/dates';
 
 export default function DashboardPage() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const { selectedId } = useWorkspaces();
   const [stats, setStats] = useState<DashboardStatsDto | null>(null);
@@ -48,7 +50,7 @@ export default function DashboardPage() {
   }
 
   if (!stats) {
-    return <Empty description="No dashboard data available." />;
+    return <Empty description={t('dashboard.noData')} />;
   }
 
   const statusEntries = Object.entries(stats.tasksByStatus);
@@ -59,19 +61,19 @@ export default function DashboardPage() {
   return (
     <div>
       <Typography.Title level={4} style={{ marginTop: 0 }}>
-        Dashboard
+        {t('dashboard.title')}
       </Typography.Title>
 
       <Row gutter={[16, 16]}>
         <Col xs={24} sm={12} lg={6}>
           <Card>
-            <Statistic title="Total tasks" value={stats.totalTasks} prefix={<UnorderedListOutlined />} />
+            <Statistic title={t('dashboard.totalTasks')} value={stats.totalTasks} prefix={<UnorderedListOutlined />} />
           </Card>
         </Col>
         <Col xs={24} sm={12} lg={6}>
           <Card>
             <Statistic
-              title="Done"
+              title={t('status.Done')}
               value={stats.doneTasks}
               prefix={<CheckCircleOutlined style={{ color: '#52c41a' }} />}
             />
@@ -80,7 +82,7 @@ export default function DashboardPage() {
         <Col xs={24} sm={12} lg={6}>
           <Card>
             <Statistic
-              title="Overdue"
+              title={t('dashboard.overdue')}
               value={stats.overdueCount}
               valueStyle={{ color: stats.overdueCount > 0 ? '#ff4d4f' : undefined }}
               prefix={<ClockCircleOutlined />}
@@ -90,7 +92,7 @@ export default function DashboardPage() {
         <Col xs={24} sm={12} lg={6}>
           <Card>
             <Statistic
-              title="Due soon (7 days)"
+              title={t('dashboard.dueSoon')}
               value={stats.dueSoonCount}
               prefix={<FieldTimeOutlined style={{ color: '#fa8c16' }} />}
             />
@@ -100,14 +102,14 @@ export default function DashboardPage() {
 
       <Row gutter={[16, 16]} style={{ marginTop: 16 }}>
         <Col xs={24} lg={12}>
-          <Card title="Tasks by status" size="small">
+          <Card title={t('dashboard.byStatus')} size="small">
             {statusEntries.length === 0 ? (
-              <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No tasks yet" />
+              <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t('dashboard.noTasksYet')} />
             ) : (
               statusEntries.map(([status, count]) => (
                 <div key={status} style={{ marginBottom: 12 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13 }}>
-                    <span>{STATUS_META[status as keyof typeof STATUS_META]?.label ?? status}</span>
+                    <span>{t(`status.${status}`, { defaultValue: status })}</span>
                     <span>{count}</span>
                   </div>
                   <Progress
@@ -124,14 +126,14 @@ export default function DashboardPage() {
         </Col>
 
         <Col xs={24} lg={12}>
-          <Card title="Tasks by priority" size="small">
+          <Card title={t('dashboard.byPriority')} size="small">
             {priorityEntries.length === 0 ? (
-              <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No tasks yet" />
+              <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t('dashboard.noTasksYet')} />
             ) : (
               priorityEntries.map(([priority, count]) => (
                 <div key={priority} style={{ marginBottom: 12 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13 }}>
-                    <span>{PRIORITY_META[priority as keyof typeof PRIORITY_META]?.label ?? priority}</span>
+                    <span>{t(`priority.${priority}`, { defaultValue: priority })}</span>
                     <span>{count}</span>
                   </div>
                   <Progress
@@ -148,9 +150,9 @@ export default function DashboardPage() {
 
       <Row gutter={[16, 16]} style={{ marginTop: 16 }}>
         <Col xs={24} lg={12}>
-          <Card title="Project progress" size="small">
+          <Card title={t('dashboard.projectProgress')} size="small">
             {stats.projects.length === 0 ? (
-              <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No projects yet" />
+              <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t('dashboard.noProjectsYet')} />
             ) : (
               stats.projects.map((project) => (
                 <div key={project.id} style={{ marginBottom: 12 }}>
@@ -181,9 +183,9 @@ export default function DashboardPage() {
         </Col>
 
         <Col xs={24} lg={12}>
-          <Card title="Recent activity" size="small">
+          <Card title={t('dashboard.recentActivity')} size="small">
             {stats.recentActivity.length === 0 ? (
-              <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No activity yet" />
+              <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t('dashboard.noActivityYet')} />
             ) : (
               <List
                 dataSource={stats.recentActivity}
@@ -209,7 +211,8 @@ export default function DashboardPage() {
                       }
                       title={
                         <span style={{ fontSize: 13 }}>
-                          <strong>{item.userDisplayName}</strong> {ACTIVITY_LABELS[item.action] ?? item.action}
+                          <strong>{item.userDisplayName}</strong>{' '}
+                          {t(`activity.${item.action}`, { defaultValue: item.action })}
                           {item.taskTitle ? ` "${item.taskTitle}"` : ''}
                         </span>
                       }
@@ -225,9 +228,8 @@ export default function DashboardPage() {
 
       <div style={{ marginTop: 8 }}>
         <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-          {stats.completedLast7Days} tasks completed in the last 7 days · {stats.myOpenTaskCount} open tasks
-          assigned to you.{' '}
-          <a onClick={() => navigate('/board')}>Go to board →</a>
+          {t('dashboard.footer', { completed: stats.completedLast7Days, open: stats.myOpenTaskCount })}{' '}
+          <a onClick={() => navigate('/board')}>{t('dashboard.goToBoard')}</a>
         </Typography.Text>
       </div>
     </div>

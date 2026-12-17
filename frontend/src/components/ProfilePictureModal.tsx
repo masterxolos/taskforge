@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Alert, Avatar, Button, Modal, Space, Upload, message } from 'antd';
 import { InboxOutlined } from '@ant-design/icons';
 import type { UploadProps } from 'antd';
@@ -17,6 +18,7 @@ interface ProfilePictureModalProps {
 
 /** Profil fotoğrafı seçici: dosyayı base64 data URL'e çevirip backend'e gönderir. */
 export default function ProfilePictureModal({ open, currentAvatar, onClose, onSaved }: ProfilePictureModalProps) {
+  const { t } = useTranslation();
   const [preview, setPreview] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -34,16 +36,16 @@ export default function ProfilePictureModal({ open, currentAvatar, onClose, onSa
     beforeUpload: (file) => {
       setError(null);
       if (!file.type.startsWith('image/')) {
-        setError('Please choose an image file.');
+        setError(t('profilePicture.notImage'));
         return false;
       }
       if (file.size > MAX_BYTES) {
-        setError(`Image is too large (max ${Math.round(MAX_BYTES / 1024)} KB).`);
+        setError(t('profilePicture.tooLarge', { kb: Math.round(MAX_BYTES / 1024) }));
         return false;
       }
       const reader = new FileReader();
       reader.onload = () => setPreview(typeof reader.result === 'string' ? reader.result : null);
-      reader.onerror = () => setError('Could not read the file.');
+      reader.onerror = () => setError(t('profilePicture.readError'));
       reader.readAsDataURL(file);
       return false; // prevent antd's own upload — we send base64 ourselves
     },
@@ -53,7 +55,7 @@ export default function ProfilePictureModal({ open, currentAvatar, onClose, onSa
     setSaving(true);
     try {
       const updated = await authApi.setAvatar(avatar);
-      message.success(avatar ? 'Profile picture updated' : 'Profile picture removed');
+      message.success(avatar ? t('profilePicture.updated') : t('profilePicture.removed'));
       onSaved(updated);
       onClose();
     } catch (err) {
@@ -65,7 +67,7 @@ export default function ProfilePictureModal({ open, currentAvatar, onClose, onSa
 
   return (
     <Modal
-      title="Profile picture"
+      title={t('profilePicture.title')}
       open={open}
       onCancel={onClose}
       footer={null}
@@ -84,18 +86,18 @@ export default function ProfilePictureModal({ open, currentAvatar, onClose, onSa
           <p className="ant-upload-drag-icon">
             <InboxOutlined />
           </p>
-          <p className="ant-upload-text">Click or drag an image here</p>
-          <p className="ant-upload-hint">PNG/JPG/WebP, max 300 KB — stored as base64 in the database.</p>
+          <p className="ant-upload-text">{t('profilePicture.dragText')}</p>
+          <p className="ant-upload-hint">{t('profilePicture.dragHint')}</p>
         </Upload.Dragger>
 
         <Space style={{ width: '100%', justifyContent: 'flex-end' }}>
           {currentAvatar && (
             <Button danger loading={saving} onClick={() => void save(null)}>
-              Remove current picture
+              {t('profilePicture.removeCurrent')}
             </Button>
           )}
           <Button type="primary" disabled={!preview} loading={saving} onClick={() => void save(preview)}>
-            Save
+            {t('common.save')}
           </Button>
         </Space>
       </Space>

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Avatar, Empty, List, Pagination, Spin, Typography, message } from 'antd';
 import {
   BranchesOutlined,
@@ -15,7 +16,7 @@ import * as activityApi from '../api/activity';
 import { extractErrorMessage } from '../api/errors';
 import type { ActivityLogDto, ActivityAction } from '../api/types';
 import { useWorkspaces } from '../context/WorkspaceContext';
-import { ACTIVITY_LABELS, initials } from '../utils/labels';
+import { initials } from '../utils/labels';
 import { fromNow } from '../utils/dates';
 
 const ACTION_ICONS: Partial<Record<ActivityAction, ReactNode>> = {
@@ -44,6 +45,7 @@ const ACTION_ICONS: Partial<Record<ActivityAction, ReactNode>> = {
 };
 
 export default function ActivityPage() {
+  const { t } = useTranslation();
   const { selectedId } = useWorkspaces();
   const [items, setItems] = useState<ActivityLogDto[]>([]);
   const [total, setTotal] = useState(0);
@@ -76,12 +78,12 @@ export default function ActivityPage() {
   return (
     <div>
       <Typography.Title level={4} style={{ marginTop: 0 }}>
-        Activity
+        {t('nav.activity')}
       </Typography.Title>
 
       <Spin spinning={loading}>
         {items.length === 0 && !loading ? (
-          <Empty description="No activity recorded yet." />
+          <Empty description={t('activity.empty')} />
         ) : (
           <>
             <List
@@ -94,7 +96,7 @@ export default function ActivityPage() {
                       <span>
                         <strong>{item.userDisplayName}</strong>{' '}
                         {ACTION_ICONS[item.action] ?? null}{' '}
-                        {ACTIVITY_LABELS[item.action] ?? item.action}
+                        {t(`activity.${item.action}`, { defaultValue: item.action })}
                         {item.taskTitle ? (
                           <>
                             {' '}

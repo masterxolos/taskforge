@@ -2,7 +2,7 @@
 
 > GitHub: https://github.com/masterxolos/taskforge
 
-Linear/Trello benzeri, workspace bazlı proje yönetim uygulaması: Kanban panosu, görevler/alt görevler/bağımlılıklar, yorumlar, aktivite geçmişi, dashboard istatistikleri, takvim görünümü, rol tabanlı yetkilendirme + OpenAPI/Swagger ve MCP sunucusu (Claude entegrasyonu).
+Linear/Trello benzeri, workspace bazlı proje yönetim uygulaması: Kanban panosu, görevler/alt görevler/bağımlılıklar, yorumlar, aktivite geçmişi, dashboard istatistikleri, takvim görünümü, rol tabanlı yetkilendirme + OpenAPI/Swagger ve MCP sunucusu (Claude entegrasyonu) + CSV dışa/içe aktarma (Jira/Trello/Linear/Asana) + 4 dilli arayüz (EN/TR/ES/DE).
 
 ## Teknoloji Yığını
 
@@ -55,10 +55,10 @@ Vite, `/api` isteklerini `http://localhost:5080`'a proxy'ler.
 ## Testler
 
 ```powershell
-# Backend entegrasyon testleri (83 test)
+# Backend entegrasyon testleri (126 test)
 dotnet test backend/tests/TaskForge.Api.Tests --nologo
 
-# Frontend birim/bileşen testleri (54 test)
+# Frontend birim/bileşen testleri (75 test)
 cd frontend; npm run test
 ```
 
@@ -73,11 +73,12 @@ backend/
 └── tests/TaskForge.Api.Tests # xUnit entegrasyon testleri
 frontend/
 └── src/
-    ├── api/       # axios client + endpoint sarmalayıcıları + tipler
+    ├── api/       # axios client + endpoint sarmalayıcıları + tipler (+ importExport)
     ├── context/   # AuthContext, WorkspaceContext, ThemeContext
     ├── components/# AppLayout, KanbanBoard, TaskCard, TaskModal...
-    ├── pages/     # Login, Register, Dashboard, Projects, Board, Calendar, Activity, Members
-    └── utils/     # tarih/renk/etiket yardımcıları (+ testleri)
+    ├── i18n/      # i18next kurulumu + en/tr/es/de yerel dosyaları
+    ├── pages/     # Login, Register, Dashboard, Projects, Board, Calendar, Activity, Members, ApiMcp, Settings
+    └── utils/     # tarih/renk yardımcıları (+ testleri)
 ```
 
 ## API & MCP
@@ -127,6 +128,16 @@ Authorization = "Bearer <JWT>"
 
 Alternatif: token'ı config'e gömmek yerine `bearer_token_env_var = "TASKFORGE_TOKEN"` kullanabilirsiniz. Doğrulama: `codex mcp list`.
 
+## Dışa / İçe Aktarma ve Çoklu Dil (Ayarlar sayfası)
+
+Uygulamada **Ayarlar** (`/settings`, sol menüde) üç bölüm içerir:
+
+1. **Dil** — English / Türkçe / Español / Deutsch. İlk açılışta tarayıcı dili algılanır ve kaydedilir; sonra buradan değiştirilebilir (antd bileşen yerelleştirmesi ve tarih biçimleri de dile uyar).
+2. **Export** — Seçilen projenin görevleri CSV (düz tablo; alt görevler/bağımlılıklar/yorumlar hücre içinde) veya JSON (tam yapı) olarak indirilir. Uç: `GET /api/projects/{id}/export?format=csv|json`.
+3. **Import** — CSV dosyası yükleyin; kaynak otomatik algılanır (**Jira / Trello / Linear / Asana / Generic CSV**), kolon eşlemesi ve örnek satırlar önizlenir, sonra hedef projeye içe aktarılır. Durum/priorite/atanan/etiket alanları akıllı eşlenir; eşleşmeyen atananlar atlanmaz, raporlanır. Uçlar: `POST /api/import/preview`, `POST /api/import` (Admin/Member; max 500 satır).
+
+Örnek Jira CSV başlıkları yeterli: `Issue Key,Summary,Status,Priority,Assignee,Labels,Description`.
+
 ## Özellikler (özet)
 
 - JWT auth: kayıt/giriş; rol tabanlı yetki (Admin/Member/Viewer) hem backend'de (`IWorkspaceAccessService`) hem frontend'de
@@ -136,5 +147,6 @@ Alternatif: token'ı config'e gömmek yerine `bearer_token_env_var = "TASKFORGE_
 - Yorumlar, aktivite geçmişi (audit log), dashboard istatistikleri, takvim görünümü
 - Dark/light mode, responsive antd arayüzü, demo verisi
 - OpenAPI/Swagger dokümantasyonu + MCP sunucusu (Claude ve Codex entegrasyonu) ve "API & MCP" sayfası
+- Ayarlar sayfası: proje export (CSV/JSON), Jira/Trello/Linear/Asana CSV import (kaynak algılama + eşleme önizleme), dil seçici (EN/TR/ES/DE, tarayıcı dili algılaması)
 
 Ayrıntılı teslim raporu: [REPORT.md](REPORT.md) · Plan ve teknik kararlar: [PLAN.md](PLAN.md)
